@@ -57,10 +57,6 @@ export function saveSeries(file: SaveFile, sectionName: string, prefix: string, 
   return out;
 }
 
-function sumSeries(file: SaveFile, sectionName: string, prefix: string, max: number) {
-  return saveSeries(file, sectionName, prefix, max).reduce((a, b) => a + b, 0);
-}
-
 function countCards(file: SaveFile) {
   return Object.entries(section(file, 'cards')).filter(
     ([key, value]) => key.startsWith('cards') && typeof value === 'number' && value > 0,
@@ -98,6 +94,55 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
     setNumber('save_w4_unlocked', contracts.slice(26, 33).some((v) => v > 0) ? 1 : 0);
   }
 
+  // Core upgrades: index 0 is base damage, then one slot per ore in the game's ore order.
+  const core = saveSeries(file, 'core_upgrades', 'coreUpg_', 93);
+  if (core.length) {
+    setNumber('save_base_damage', core[0] ?? 0);
+    const ore = (index: number) => core[index + 1] ?? 0;
+    setNumber('save_up_runite', ore(3));
+    setNumber('save_up_amethyst', ore(5));
+    setNumber('save_up_demonite', ore(8));
+    setNumber('save_up_earth', ore(14));
+    setNumber('save_up_blasph', ore(18));
+    setNumber('save_up_cranium', ore(24));
+    setNumber('save_up_twinkle', ore(28));
+    setNumber('save_up_icebloom', ore(35));
+    setNumber('save_up_macaw', ore(37));
+    setNumber('save_up_blood_onyx', ore(42));
+    setNumber('save_up_omelet', ore(45));
+    setNumber('save_up_cognite', ore(53));
+    setNumber('save_up_chronite', ore(65));
+    setNumber('save_up_carpet', ore(73));
+  }
+
+  // Artifact tiers: T1 +25% (slot 9), T2 +60% (slot 4), T3 +10%/statue (slot 3).
+  const artifacts = saveSeries(file, 'artifacts', 'artifact_', 10);
+  const artifacts2 = saveSeries(file, 'artifacts2', 'artifact2_', 5);
+  const artifacts3 = saveSeries(file, 'artifacts3', 'artifact3_', 5);
+  setNumber('save_art10', artifacts[0] ?? 0);
+  setNumber('save_art25', artifacts[9] ?? 0);
+  setNumber('save_art60', artifacts2[4] ?? 0);
+  setNumber('save_art_statue', artifacts3[3] ?? 0);
+
+  // Base item counts (Tier 1) and the Tier 2 Primal Meat slot.
+  const items = section(file, 'items');
+  const item = (index: number) => (typeof items[`item_${index}`] === 'number' ? (items[`item_${index}`] as number) : 0);
+  setNumber('save_rock_cake', item(2) > 0 ? 1 : 0);
+  setNumber('save_hamburger', item(9) > 0 ? 1 : 0);
+  setNumber('save_primal_meat', item(18) > 0 ? 1 : 0);
+
+  // Workshop slots: 2 = Workshop Cap, 13 = Pet Level Cap.
+  const workshop = saveSeries(file, 'workshop_upgrades', 'workshopUpg_', 37);
+  setNumber('save_workshop_cap', workshop[2] ?? 0);
+  setNumber('save_pet_level_cap', workshop[13] ?? 0);
+
+  // Stars: Taurus slot 1, Scorpio slot 6. Idols: Xanthe slot 18.
+  const stars = saveSeries(file, 'stars', 'lvlStars_', 23);
+  setNumber('save_taurus', stars[1] ?? 0);
+  setNumber('save_scorpio', stars[6] ?? 0);
+  const idols = saveSeries(file, 'arch', 'idols_', 36);
+  setNumber('save_xanthe', idols[18] ?? 0);
+
   const suits = saveSeries(file, 'drone_suits', 'droneSuitUpgrade_', 16);
   if (suits.length) stats.drones_suit_level_array = suits;
 
@@ -124,7 +169,14 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
   }
 
   const relics = saveSeries(file, 'relics', 'relic_', 40);
-  if (relics.length) setNumber('save_total_relics', relics.reduce((a, b) => a + b, 0));
+  if (relics.length) {
+    setNumber('save_total_relics', relics.reduce((a, b) => a + b, 0));
+    setNumber('save_relic3', relics[0] ?? 0);
+    setNumber('save_relic10', relics[16] ?? 0);
+  }
+
+  const gemUpgrades = saveSeries(file, 'gem_upgrades', 'gemUpgrade_', 6);
+  setNumber('save_store020', gemUpgrades[1] ?? 0);
 
   const cards = countCards(file);
   setNumber('save_total_cards', cards);
@@ -136,12 +188,15 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
     setNumber('save_dino_level', pets[11] ?? 0);
   }
 
-  const statues =
-    sumSeries(file, 'statues', 'statue_', 9) +
-    sumSeries(file, 'statues_2', 'statue2_', 9) +
-    sumSeries(file, 'statues_3', 'statue3_', 9);
-  setNumber('save_total_statues', statues);
-  setNumber('save_w4_statues', sumSeries(file, 'statues_3', 'statue3_', 9));
+  const statues = saveSeries(file, 'statues', 'statue_', 9);
+  const statues2 = saveSeries(file, 'statues_2', 'statue2_', 9);
+  const statues3 = saveSeries(file, 'statues_3', 'statue3_', 9);
+  setNumber('save_total_statues', [...statues, ...statues2, ...statues3].reduce((a, b) => a + b, 0));
+  setNumber('save_w4_statues', statues3.reduce((a, b) => a + b, 0));
+  setNumber('save_statue_rhythm', statues[0] ?? 0);
+  setNumber('save_statue_craftmanship', statues2[0] ?? 0);
+  setNumber('save_statue_comfort', statues3[0] ?? 0);
+  setNumber('save_statue_rodentia', statues3[8] ?? 0);
 
   setNumber('save_challenges_completed', numberIn(file, 'single_vars', 'challengeID'));
   setNumber('save_contracts_completed', numberIn(file, 'single_vars', 'contractsCompletedThisPrestige'));

@@ -52,7 +52,9 @@ export function fillValues(def: CalculatorDef, values: Values) {
         if (!f.stat && !f.statArray) continue;
         const x = statFor(f, next);
         if (x === undefined) continue;
-        next[f.id] = f.kind === 'bool' ? x !== 0 : f.kind === 'select' ? String(x) : x;
+        const value = f.kind === 'bool' ? x !== 0 : f.kind === 'select' ? (f.statMap ? f.statMap[Math.round(x)] : String(x)) : x;
+        if (value === undefined) continue;
+        next[f.id] = value;
         if (f.statAlso) next[f.statAlso] = next[f.id];
         filledIds.add(f.id);
       }

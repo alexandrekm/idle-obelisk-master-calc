@@ -19,6 +19,7 @@ function file(): SaveFile {
   const relics = Array<number>(31).fill(0);
   relics[0] = 10;
   relics[1] = 5;
+  relics[16] = 7;
   const pets = Array<number>(16).fill(0);
   pets[1] = 10;
   pets[6] = 9;
@@ -26,6 +27,37 @@ function file(): SaveFile {
   const statues = Array<number>(9).fill(0);
   statues[0] = 2;
   statues[1] = 3;
+  const core = Array<number>(93).fill(0);
+  core[0] = 10;
+  core[4] = 3;
+  core[6] = 4;
+  core[9] = 5;
+  core[15] = 6;
+  core[19] = 7;
+  core[25] = 8;
+  core[29] = 9;
+  core[36] = 10;
+  core[38] = 11;
+  core[43] = 12;
+  core[46] = 13;
+  core[54] = 14;
+  core[66] = 15;
+  core[74] = 16;
+  const artifacts = Array<number>(10).fill(0);
+  artifacts[0] = 5;
+  artifacts[9] = 2;
+  const artifacts2 = Array<number>(5).fill(0);
+  artifacts2[4] = 3;
+  const artifacts3 = Array<number>(5).fill(0);
+  artifacts3[3] = 4;
+  const workshop = Array<number>(37).fill(0);
+  workshop[2] = 5;
+  workshop[13] = 6;
+  const stars = Array<number>(23).fill(0);
+  stars[1] = 7;
+  stars[6] = 8;
+  const idols = Array<number>(36).fill(0);
+  idols[18] = 2;
 
   return {
     meta: { tag: 403, version: 1, payloadBytes: 0, importedAt: 123 },
@@ -51,6 +83,15 @@ function file(): SaveFile {
       pets: indexed('pet_', pets),
       statues: indexed('statue_', statues),
       cards: { cardsOre_0: 1, cardsOre_1: 0, cardsBar_0: 2, polyShardsOre_0: 99 },
+      core_upgrades: indexed('coreUpg_', core),
+      artifacts: indexed('artifact_', artifacts),
+      artifacts2: indexed('artifact2_', artifacts2),
+      artifacts3: indexed('artifact3_', artifacts3),
+      items: { item_2: 1, item_9: 1, item_18: 0 },
+      workshop_upgrades: indexed('workshopUpg_', workshop),
+      gem_upgrades: indexed('gemUpgrade_', [12, 7, 0, 0, 0, 0]),
+      stars: indexed('lvlStars_', stars),
+      arch: indexed('idols_', idols),
     },
   };
 }
@@ -78,7 +119,7 @@ describe('save-derived stats', () => {
       save_chal_per_complete: 3,
       save_chal_per_node: 3,
       save_chal_per_obelisk: 1,
-      save_total_relics: 15,
+      save_total_relics: 22,
       save_total_cards: 2,
       save_dwarf_level: 10,
       save_whale_level: 9,
@@ -95,6 +136,40 @@ describe('save-derived stats', () => {
       save_w3_unlocked: 0,
       save_w4_unlocked: 0,
       save_w4_debuff: 40,
+      save_base_damage: 10,
+      save_up_runite: 3,
+      save_up_amethyst: 4,
+      save_up_demonite: 5,
+      save_up_earth: 6,
+      save_up_blasph: 7,
+      save_up_cranium: 8,
+      save_up_twinkle: 9,
+      save_up_icebloom: 10,
+      save_up_macaw: 11,
+      save_up_blood_onyx: 12,
+      save_up_omelet: 13,
+      save_up_cognite: 14,
+      save_up_chronite: 15,
+      save_up_carpet: 16,
+      save_art25: 2,
+      save_art60: 3,
+      save_art_statue: 4,
+      save_art10: 5,
+      save_statue_rhythm: 2,
+      save_statue_craftmanship: 0,
+      save_statue_comfort: 0,
+      save_statue_rodentia: 0,
+      save_rock_cake: 1,
+      save_hamburger: 1,
+      save_primal_meat: 0,
+      save_workshop_cap: 5,
+      save_pet_level_cap: 6,
+      save_taurus: 7,
+      save_scorpio: 8,
+      save_xanthe: 2,
+      save_relic3: 10,
+      save_relic10: 7,
+      save_store020: 7,
     });
   });
 
@@ -120,7 +195,7 @@ describe('save-derived stats', () => {
     expect(filled).toBeGreaterThanOrEqual(20);
     expect(next).toMatchObject({
       totalStatues: 5,
-      totalRelics: 15,
+      totalRelics: 22,
       totalCards: 2,
       skillNodes: 6,
       challenges: 56,
@@ -139,6 +214,25 @@ describe('save-derived stats', () => {
       tonsOfDamage: true,
       polyPower: true,
       mincer: false,
+      baseDamage: 10,
+      upRunite: 3,
+      art25: 2,
+      art60: 3,
+      artStatue: 4,
+      art10: 5,
+      rhythm: 'Gilded',
+      craftmanship: 'None',
+      rockCake: true,
+      primalMeat: false,
+      hamburger: true,
+      workshopCap: 5,
+      petLevelCap: 6,
+      taurus: 7,
+      scorpio: 8,
+      xanthe: 2,
+      relic3: 10,
+      relic10: 7,
+      store020: 7,
     });
   });
 

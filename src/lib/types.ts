@@ -12,6 +12,8 @@ interface FieldBase {
   stat?: string | ((v: Values) => string | undefined);
   /** Read from an exported array instead: [key, 1-based index]. */
   statArray?: [string, number];
+  /** For select fields: map the numeric stat to an option value. */
+  statMap?: string[];
   /** Multiply an exported value into this field's unit (e.g. 100 for 0.25 -> 25%). */
   statScale?: number;
   /** Also copy the exported value into this field (e.g. seed a what-if with the current level). */
