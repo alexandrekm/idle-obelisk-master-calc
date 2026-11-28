@@ -3,7 +3,8 @@ import { bool, num, str, type CalculatorDef, type Field, type Section, type Valu
 
 const n = (id: string, label: string, max?: number, extra: Partial<Field> = {}): Field =>
   ({ kind: 'number', id, label, default: 0, min: 0, step: 1, max, ...extra }) as Field;
-const b = (id: string, label: string, help?: string): Field => ({ kind: 'bool', id, label, default: false, help });
+const b = (id: string, label: string, help?: string, extra: Partial<Field> = {}): Field =>
+  ({ kind: 'bool', id, label, default: false, help, ...extra }) as Field;
 
 const STATUE_TIERS = ['None', 'Built', 'Gilded', 'Platinised'].map((s) => ({ value: s, label: s }));
 
@@ -61,21 +62,21 @@ function sections(v: Values): Section[] {
       fields: [
         n('artifactCap', 'Artifact cap upgrades', 7, { stat: 'artifact_cap_increase' }),
         n('t4ArtifactCap', 'T4 artifact cap upgrades', 20, { stat: 'artifact_tier4_cap_increase' }),
-        n('totalStatues', 'Total statues', 63),
+        n('totalStatues', 'Total statues', 63, { stat: 'save_total_statues' }),
         n('workshopCap', 'Workshop cap upgrades', 22),
         n('gemUpgradeCap', 'Gem upgrade cap', 12, { stat: 'gem_upgrade_cap_increase' }),
-        n('totalRelics', 'Total relics', undefined, { big: true }),
+        n('totalRelics', 'Total relics', undefined, { big: true, stat: 'save_total_relics' }),
         { kind: 'number', id: 'polyBonus', label: 'Polychrome power bonus', default: 1, min: 1, step: 0.01, help: 'The multiplier shown for Polychrome Power, e.g. 1.6.' },
-        n('challenges', 'Challenges completed', 90),
-        n('skillNodes', 'Skill-tree nodes unlocked', 64),
+        n('challenges', 'Challenges completed', 90, { stat: 'save_challenges_completed' }),
+        n('skillNodes', 'Skill-tree nodes unlocked', 64, { stat: 'save_skill_nodes' }),
         n('obeliskLevel', 'Obelisk level', 70, { stat: 'obelisk_level' }),
         n('petLevelCap', 'Pet level cap upgrades', 10),
         n('xanthe', 'Xanthe', 5),
-        n('w4Statues', 'W4 statues', 9),
+        n('w4Statues', 'W4 statues', 9, { stat: 'save_w4_statues' }),
         n('t1NoticeCap', 'Tier 1 notice cap', 15),
-        n('totalCards', 'Total cards', 1412 + (bool(v, 'founder') ? 3 : 0)),
+        n('totalCards', 'Total cards', 1412 + (bool(v, 'founder') ? 3 : 0), { stat: 'save_total_cards' }),
         n('contractCap', 'Contract cap upgrades', 14, { stat: 'contract_cap_increase' }),
-        n('contracts', 'Contracts completed', undefined, { big: true }),
+        n('contracts', 'Contracts completed', undefined, { big: true, stat: 'save_contracts_completed' }),
       ],
     },
     {
@@ -114,21 +115,21 @@ function sections(v: Values): Section[] {
     {
       title: 'Skills',
       fields: [
-        b('swingHarder', 'Swing Harder'),
-        b('superDamage', 'Super Damage'),
-        b('relicRampage', 'Relic Rampage'),
-        b('ultraCrits', 'Wait My Ultra Crits Can Crit?'),
-        b('tonsOfDamage', 'Tons of Damage'),
-        b('polyPower', 'Polychrome Power'),
-        b('mincer', 'Idle Obelisk Mincer'),
+        b('swingHarder', 'Swing Harder', undefined, { stat: 'save_skill_swing_harder' }),
+        b('superDamage', 'Super Damage', undefined, { stat: 'save_skill_super_damage' }),
+        b('relicRampage', 'Relic Rampage', undefined, { stat: 'save_skill_relic_rampage' }),
+        b('ultraCrits', 'Wait My Ultra Crits Can Crit?', undefined, { stat: 'save_skill_ultra_crits' }),
+        b('tonsOfDamage', 'Tons of Damage', undefined, { stat: 'save_skill_tons_of_damage' }),
+        b('polyPower', 'Polychrome Power', undefined, { stat: 'save_skill_poly_power' }),
+        b('mincer', 'Idle Obelisk Mincer', undefined, { stat: 'save_skill_mincer' }),
       ],
     },
     {
       title: 'Challenges',
       fields: [
-        n('chal1', 'Per challenge complete +1%', 3),
-        n('chalNode', 'Per skill-tree node +1%', 3),
-        n('chalOb', 'Per obelisk level +2%', 3),
+        n('chal1', 'Per challenge complete +1%', 3, { stat: 'save_chal_per_complete' }),
+        n('chalNode', 'Per skill-tree node +1%', 3, { stat: 'save_chal_per_node' }),
+        n('chalOb', 'Per obelisk level +2%', 3, { stat: 'save_chal_per_obelisk' }),
       ],
     },
     {
@@ -143,9 +144,9 @@ function sections(v: Values): Section[] {
     {
       title: 'Pets',
       fields: [
-        n('dwarf', 'Dwarf level', 10 + B('petLevelCap')),
-        n('whale', 'Whale level', 10 + B('petLevelCap')),
-        n('dino', 'Dino level', 10 + B('petLevelCap') + B('xanthe')),
+        n('dwarf', 'Dwarf level', 10 + B('petLevelCap'), { stat: 'save_dwarf_level' }),
+        n('whale', 'Whale level', 10 + B('petLevelCap'), { stat: 'save_whale_level' }),
+        n('dino', 'Dino level', 10 + B('petLevelCap') + B('xanthe'), { stat: 'save_dino_level' }),
         b('dwarfSkin', 'Dwarf skin'),
       ],
     },
@@ -217,7 +218,10 @@ export const pickaxeCalc: CalculatorDef = {
         columns: ['Source', 'Multiplier'],
         rows: Object.entries(g).map(([k, x]) => [LABELS[k], '×' + formatNum(x, 3)]),
       }],
-      notes: ['Max values on each field come from the original sheet (game version 2.0.x) and may lag behind the game.'],
+      notes: [
+        'Max values on each field come from the original sheet (game version 2.0.x) and may lag behind the game.',
+        'Save/EXPORTSTATS auto-fill covers progress and caps. Artifact counts, upgrade levels, workshop upgrades, items, store, stars and fishing are still manual, so the total stays low until they are entered.',
+      ],
     };
   },
 };
