@@ -22,7 +22,7 @@ afterEach(() => {
 describe('save-derived stats', () => {
   it('maps the fields the save stores directly', () => {
     expect(saveDerivedStats(file())).toMatchObject({
-      current_floor: 80,
+      current_floor: 7,
       worlds_unlocked: 3,
       obelisk_level: 12,
       world_4_quest_progress: 4,
@@ -36,7 +36,7 @@ describe('save-derived stats', () => {
 
   it('fills calculator lookups and lets EXPORTSTATS win on overlap', () => {
     setSaveFile(file());
-    expect(statNumber('current_floor')).toBe(80);
+    expect(statNumber('current_floor')).toBe(7);
     expect(statArrayItem('contracts_array', 4)).toBe(3);
     expect(statNumber('obelisk_level')).toBe(12);
 

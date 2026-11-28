@@ -1,4 +1,4 @@
-import { saveFloor, type SaveFile } from './saveFile';
+import type { SaveFile } from './saveFile';
 import { load, remove, save } from './storage';
 
 const KEY = 'savefile';
@@ -71,8 +71,8 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
     if (value !== undefined) stats[key] = value;
   };
 
-  const floor = saveFloor(section(file, 'single_vars'));
-  if (floor !== undefined) stats.current_floor = floor;
+  // EXPORTSTATS exposes this as `current_floor`; it is the save's `screen`.
+  setNumber('current_floor', numberIn(file, 'single_vars', 'screen'));
   setNumber('obelisk_level', numberIn(file, 'single_vars', 'obeliskLvl'));
   setNumber('world_4_quest_progress', numberIn(file, 'single_vars', 'quests_complete_w4'));
 
