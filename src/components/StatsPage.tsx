@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { clearExportStats, countStats, parseExportStats, setExportStats } from '../lib/exportStats';
+import { formatBig } from '../lib/format';
 import { clearSaveFile, setSaveFile } from '../lib/saveData';
 import { parseSaveFile, summariseSave } from '../lib/saveFile';
 import { useRawExportStats, useSaveFile } from './hooks';
@@ -63,7 +64,15 @@ export function StatsPage() {
     if (summary.world !== undefined) saveFacts.push(['World', String(summary.world)]);
     if (summary.floor !== undefined) saveFacts.push(['Export floor', String(summary.floor)]);
     if (summary.playtime !== undefined) saveFacts.push(['Playtime', `${Math.round(summary.playtime)}s`]);
-    if (summary.currencies.length) saveFacts.push(['Ore', summary.currencies.map((c) => `${c.key.replace('ore_', 'ore ')}: ${c.value}`).join(', ')]);
+    if (summary.currencies.length) {
+      const top = [...summary.currencies].sort((a, b) => b.value - a.value).slice(0, 4);
+      const extra = summary.currencies.length - top.length;
+      saveFacts.push([
+        'Ore',
+        top.map((c) => `${c.key.replace('ore_', 'ore ')}: ${formatBig(c.value)}`).join(', ') +
+          (extra > 0 ? ` +${extra} more` : ''),
+      ]);
+    }
   }
 
   return (
