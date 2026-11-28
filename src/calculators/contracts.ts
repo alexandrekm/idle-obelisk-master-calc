@@ -70,8 +70,8 @@ function sections(v: Values): Section[] {
     {
       title: 'This prestige',
       fields: [
-        { kind: 'number', id: 'completed', label: 'Contracts completed', default: 0, min: 0, step: 1 },
-        { kind: 'number', id: 'earned', label: 'Contract points earned', default: 0, min: 0, big: true },
+        { kind: 'number', id: 'completed', label: 'Contracts completed', default: 0, min: 0, step: 1, stat: 'save_contracts_completed' },
+        { kind: 'number', id: 'earned', label: 'Contract points earned', default: 0, min: 0, big: true, stat: 'save_contract_points_earned' },
       ],
     },
     {
@@ -79,9 +79,9 @@ function sections(v: Values): Section[] {
       fields: [
         { kind: 'number', id: 'cap', label: 'Contract cap upgrade', default: 0, min: 0, step: 1, stat: 'contract_cap_increase' },
         { kind: 'number', id: 'costMulti', label: 'Contract upgrade cost multiplier', default: 1, min: 0, max: 1, step: 0.01, help: 'e.g. 0.13 if upgrades cost 13% of base.', stat: 'contract_upgrade_cost_reduction' },
-        { kind: 'bool', id: 'w2', label: 'World 2 statue (unlocks W2 upgrades)', default: false },
-        { kind: 'bool', id: 'w3', label: 'World 3 statue (unlocks W3 upgrades)', default: false },
-        { kind: 'bool', id: 'w4', label: 'World 4 statue (unlocks W4 upgrades)', default: false },
+        { kind: 'bool', id: 'w2', label: 'World 2 statue (unlocks W2 upgrades)', default: false, stat: 'save_w2_unlocked' },
+        { kind: 'bool', id: 'w3', label: 'World 3 statue (unlocks W3 upgrades)', default: false, stat: 'save_w3_unlocked' },
+        { kind: 'bool', id: 'w4', label: 'World 4 statue (unlocks W4 upgrades)', default: false, stat: 'save_w4_unlocked' },
         ...TAGS.map(([t, label]): Field => ({ kind: 'bool', id: 'max' + t, label: `Max every ${label} upgrade`, default: false })),
       ],
     },
@@ -99,7 +99,7 @@ function sections(v: Values): Section[] {
       title: 'Damage from contracts',
       collapsed: true,
       note: 'Uses your current levels of "Pickaxe Damage Per Contract", "Pickaxe Damage" and "Pickaxe & Bomb Damage" above.',
-      fields: [{ kind: 'number', id: 'pickDamage', label: 'Current pickaxe damage', default: 0, min: 0, big: true }],
+      fields: [{ kind: 'number', id: 'pickDamage', label: 'Current pickaxe damage', default: 0, min: 0, big: true, stat: 'pickaxe_damage' }],
     },
   ];
 }

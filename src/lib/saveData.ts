@@ -91,7 +91,12 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
 
   // EXPORTSTATS uses 1-based array lookups; these arrays keep the game's order.
   const contracts = saveSeries(file, 'contract_levels', 'contractLvl_', 40);
-  if (contracts.length) stats.contracts_array = contracts;
+  if (contracts.length) {
+    stats.contracts_array = contracts;
+    setNumber('save_w2_unlocked', contracts.slice(10, 20).some((v) => v > 0) ? 1 : 0);
+    setNumber('save_w3_unlocked', contracts.slice(20, 26).some((v) => v > 0) ? 1 : 0);
+    setNumber('save_w4_unlocked', contracts.slice(26, 33).some((v) => v > 0) ? 1 : 0);
+  }
 
   const suits = saveSeries(file, 'drone_suits', 'droneSuitUpgrade_', 16);
   if (suits.length) stats.drones_suit_level_array = suits;
@@ -140,6 +145,19 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
 
   setNumber('save_challenges_completed', numberIn(file, 'single_vars', 'challengeID'));
   setNumber('save_contracts_completed', numberIn(file, 'single_vars', 'contractsCompletedThisPrestige'));
+  setNumber('save_skill_points', numberIn(file, 'single_vars', 'skillpoints'));
+  setNumber('save_level', numberIn(file, 'single_vars', 'lvl'));
+  setNumber('save_founder', numberIn(file, 'single_vars', 'isFounder'));
+
+  const contractPoints = numberIn(file, 'single_vars', 'contractPoints') ?? 0;
+  const contractSpent = numberIn(file, 'single_vars', 'contract_points_spent_this_prestige') ?? 0;
+  setNumber('save_contract_points_earned', contractPoints + contractSpent);
+
+  const quests = numberIn(file, 'single_vars', 'quests_complete_w4');
+  if (quests !== undefined) {
+    const penalty = quests >= 23 ? 0.2 : quests >= 15 ? 0.3 : quests >= 12 ? 0.4 : quests >= 7 ? 0.5 : quests >= 4 ? 0.6 : quests >= 1 ? 0.7 : 0.8;
+    setNumber('save_w4_debuff', Math.round((1 - penalty) * 100));
+  }
 
   return stats;
 }

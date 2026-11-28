@@ -37,8 +37,13 @@ function file(): SaveFile {
         quests_complete_w4: 4,
         challengeID: 56,
         contractsCompletedThisPrestige: 714,
+        skillpoints: 29,
+        lvl: 187,
+        isFounder: 1,
+        contractPoints: 39,
+        contract_points_spent_this_prestige: 11050,
       },
-      contract_levels: indexed('contractLvl_', Array.from({ length: 33 }, (_, i) => i)),
+      contract_levels: indexed('contractLvl_', Array.from({ length: 33 }, (_, i) => (i < 10 ? 1 : i < 20 ? 2 : 0))),
       drone_suits: indexed('droneSuitUpgrade_', Array.from({ length: 11 }, (_, i) => 10 + i)),
       skilltree_levels: indexed('skilltreeLvl_', skills),
       challenge_levels: indexed('challengeLvl_', challenges),
@@ -82,6 +87,14 @@ describe('save-derived stats', () => {
       save_w4_statues: 0,
       save_challenges_completed: 56,
       save_contracts_completed: 714,
+      save_skill_points: 29,
+      save_level: 187,
+      save_founder: 1,
+      save_contract_points_earned: 11089,
+      save_w2_unlocked: 1,
+      save_w3_unlocked: 0,
+      save_w4_unlocked: 0,
+      save_w4_debuff: 40,
     });
   });
 
@@ -93,7 +106,7 @@ describe('save-derived stats', () => {
   it('fills calculator lookups and lets EXPORTSTATS win on overlap', () => {
     setSaveFile(file());
     expect(statNumber('current_floor')).toBe(7);
-    expect(statArrayItem('contracts_array', 4)).toBe(3);
+    expect(statArrayItem('contracts_array', 4)).toBe(1);
     expect(statNumber('obelisk_level')).toBe(12);
 
     setExportStats({ stats: { current_floor: 99, obelisk_level: 50 } });
@@ -127,6 +140,25 @@ describe('save-derived stats', () => {
       polyPower: true,
       mincer: false,
     });
+  });
+
+  it('fills the other calculators current-state fields', () => {
+    setSaveFile(file());
+    setExportStats({ stats: { pickaxe_damage: 12345 } });
+
+    expect(fillValues(byId.get('contracts')!, {}).next).toMatchObject({
+      completed: 714,
+      earned: 11089,
+      w2: true,
+      w3: false,
+      w4: false,
+      pickDamage: 12345,
+    });
+    expect(fillValues(byId.get('obelisk-fight')!, {}).next).toMatchObject({ contracts: 714 });
+    expect(fillValues(byId.get('skill-points')!, {}).next).toMatchObject({ points: 29 });
+    expect(fillValues(byId.get('prestige-points')!, {}).next).toMatchObject({ level: 187 });
+    expect(fillValues(byId.get('cherry-vs-d20')!, {}).next).toMatchObject({ founder: true });
+    expect(fillValues(byId.get('drone-cards')!, {}).next).toMatchObject({ founder: true, w4Debuff: 40 });
   });
 
   it('clamps worlds to the four-game-world range', () => {

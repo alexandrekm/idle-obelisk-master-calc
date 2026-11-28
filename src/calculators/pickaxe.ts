@@ -110,7 +110,7 @@ function sections(v: Values): Section[] {
     { title: 'Relics', fields: [n('relic3', 'Pickaxe damage +3% relics', undefined, { big: true }), n('relic10', 'Pickaxe damage +10% relics', undefined, { big: true })] },
     {
       title: 'Store',
-      fields: [n('store020', 'Pickaxe damage +0.20x', 10 + B('gemUpgradeCap')), b('founder', 'Founder bundle')],
+      fields: [n('store020', 'Pickaxe damage +0.20x', 10 + B('gemUpgradeCap')), b('founder', 'Founder bundle', undefined, { stat: 'save_founder' })],
     },
     {
       title: 'Workshop',

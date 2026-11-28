@@ -136,7 +136,7 @@ export const obeliskFightCalc: CalculatorDef = {
         note: 'Set "Current" to what you had at export time, then try different "What if" levels.',
         collapsed: true,
         fields: [
-          { kind: 'number', id: 'contracts', label: 'Completed contracts', default: 0, min: 0, step: 1 },
+          { kind: 'number', id: 'contracts', label: 'Completed contracts', default: 0, min: 0, step: 1, stat: 'save_contracts_completed' },
           { kind: 'number', id: 'contractCap', label: 'Contract cap upgrades', default: 0, min: 0, step: 1, stat: 'contract_cap_increase' },
           ...CONTRACT_UPGRADES.flatMap(([id, label, idx, off]): Field[] => [
             { kind: 'number', id: id + 'Cur', label: `${label} — current`, default: 0, min: 0, step: 1, statArray: ['contracts_array', idx], statAlso: id + 'If' },

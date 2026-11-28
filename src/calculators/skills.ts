@@ -57,7 +57,7 @@ export const skillPointCalc: CalculatorDef = {
       {
         title: 'Your stats',
         fields: [
-          { kind: 'number', id: 'points', label: 'Current skill points', default: 0, min: 0, step: 1 },
+          { kind: 'number', id: 'points', label: 'Current skill points', default: 0, min: 0, step: 1, stat: 'save_skill_points' },
           { kind: 'number', id: 'shards', label: 'Current skill shards', default: 0, min: 0, step: 1 },
           { kind: 'number', id: 'shardChance', label: 'Freebie skill shard chance', default: 10, min: 0.01, max: 100, step: 0.1, suffix: '%' },
           { kind: 'number', id: 'cooldown', label: 'Freebie cooldown', default: 600, min: 1, step: 1, suffix: 's', stat: 'freebie_cooldown_seconds' },

@@ -72,7 +72,7 @@ export const cherryCalc: CalculatorDef = {
         { kind: 'number', id: 'free', label: 'Free bomb chance', default: 20, min: 0, max: 50, step: 1, suffix: '%', stat: 'bomb_free_chance' },
         { kind: 'number', id: 'd20', label: 'D20 charges', default: 58, min: 20, max: 100, step: 1 },
         { kind: 'number', id: 'triple', label: 'Triple cherry chance', default: 14, min: 0, max: 50, step: 0.5, suffix: '%', stat: 'bomb_cherry3x_chance' },
-        { kind: 'bool', id: 'founder', label: 'Have founder bomb', default: true },
+        { kind: 'bool', id: 'founder', label: 'Have founder bomb', default: true, stat: 'save_founder' },
       ],
     },
   ],

@@ -193,7 +193,7 @@ const prestigeCalc: CalculatorDef = {
     {
       title: 'Inputs',
       fields: [
-        { kind: 'number', id: 'level', label: 'Level', default: 100, min: 1, step: 1 },
+        { kind: 'number', id: 'level', label: 'Level', default: 100, min: 1, step: 1, stat: 'save_level' },
         { kind: 'number', id: 'multi', label: 'Prestige point gain multiplier', default: 1, min: 1, big: true, stat: 'prestige_point_multi' },
       ],
     },

@@ -31,13 +31,13 @@ export const droneCardsCalc: CalculatorDef = {
       title: 'Your data',
       fields: [
         { kind: 'number', id: 'gameSpeed', label: 'Game speed', default: 1, min: 0.01, step: 0.01, stat: 'game_speed_multi' },
-        { kind: 'number', id: 'w4Debuff', label: 'World 4 speed debuff', default: 30, min: 0, max: 99, step: 1, suffix: '%' },
+        { kind: 'number', id: 'w4Debuff', label: 'World 4 speed debuff', default: 30, min: 0, max: 99, step: 1, suffix: '%', stat: 'save_w4_debuff' },
         { kind: 'select', id: 'world', label: 'Where you farm', default: 'w13', options: [
           { value: 'w13', label: 'World 1–3' }, { value: 'w4', label: 'World 4' }, { value: 'w4fuel', label: 'World 4 (fuel depletion, 2x ticks)' },
         ] },
         { kind: 'number', id: 'hours', label: 'Time window', default: 8, min: 0.1, step: 0.5, suffix: 'h' },
         { kind: 'number', id: 'target', label: 'Target chance', default: 99, min: 1, max: 99.99, step: 0.01, suffix: '%' },
-        { kind: 'bool', id: 'founder', label: 'Founder (24h offline cap)', default: true },
+        { kind: 'bool', id: 'founder', label: 'Founder (24h offline cap)', default: true, stat: 'save_founder' },
       ],
     },
   ],
