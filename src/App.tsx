@@ -22,7 +22,7 @@ function Home() {
         <h1>Idle Obelisk Miner calculators</h1>
         <p class="muted">The community's calculators from the wiki, in one mobile-friendly app. Inputs save on your device.</p>
         <a class={`stats-banner${stats ? ' ok' : ''}`} href="#/stats">
-          {stats ? 'EXPORTSTATS saved — calculators can auto-fill' : 'Paste your EXPORTSTATS once to auto-fill calculators ›'}
+          {stats ? 'Stats saved — calculators can auto-fill' : 'Add EXPORTSTATS or save.dat once to auto-fill calculators ›'}
         </a>
         <input class="search" type="search" placeholder="Search calculators…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} aria-label="Search calculators" />
       </section>

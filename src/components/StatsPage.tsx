@@ -1,11 +1,20 @@
 import { useState } from 'preact/hooks';
 import { clearExportStats, countStats, parseExportStats, setExportStats } from '../lib/exportStats';
-import { useExportStats } from './hooks';
+import { clearSaveFile, setSaveFile } from '../lib/saveData';
+import { parseSaveFile, summariseSave } from '../lib/saveFile';
+import { useRawExportStats, useSaveFile } from './hooks';
+
+function errorText(e: unknown) {
+  return e instanceof Error ? e.message : 'Could not read that.';
+}
 
 export function StatsPage() {
-  const stats = useExportStats();
+  const exported = useRawExportStats();
+  const save = useSaveFile();
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [dragging, setDragging] = useState(false);
 
   const apply = (t: string) => {
     try {
@@ -13,7 +22,7 @@ export function StatsPage() {
       setText('');
       setError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read that.');
+      setError(errorText(e));
     }
   };
 
@@ -27,31 +36,134 @@ export function StatsPage() {
     }
   };
 
+  const importSave = async (file: File) => {
+    try {
+      const parsed = parseSaveFile(await file.arrayBuffer(), file.name);
+      setSaveFile(parsed);
+      setSaveError('');
+    } catch (e) {
+      setSaveError(errorText(e));
+    }
+  };
+
+  const download = () => {
+    if (!save) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(save, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'save.parsed.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const summary = save ? summariseSave(save) : null;
+  const saveFacts: [string, string][] = [];
+  if (summary) {
+    if (summary.level !== undefined) saveFacts.push(['Level', String(summary.level)]);
+    if (summary.world !== undefined) saveFacts.push(['World', String(summary.world)]);
+    if (summary.floor !== undefined) saveFacts.push(['Floor', String(summary.floor)]);
+    if (summary.playtime !== undefined) saveFacts.push(['Playtime', `${Math.round(summary.playtime)}s`]);
+    if (summary.currencies.length) saveFacts.push(['Ore', summary.currencies.map((c) => `${c.key.replace('ore_', 'ore ')}: ${c.value}`).join(', ')]);
+  }
+
   return (
     <div class="calc-page">
       <header class="calc-head">
         <a href="#/" class="back">‹ All calculators</a>
-        <h1>Your EXPORTSTATS</h1>
+        <h1>Your stats</h1>
         <p class="muted">
-          Paste your stats once and every calculator can fill itself in. In the game, open the code menu and enter{' '}
-          <code>EXPORTSTATS</code> — it copies your stats to the clipboard.
+          Import both sources for the best auto-fill. <code>EXPORTSTATS</code> has the game's computed multipliers; the{' '}
+          <code>save.dat</code> file has the raw build (upgrade levels, contracts, drone suits, floor) that the export leaves out.
         </p>
       </header>
 
-      {stats && (
-        <section class="card">
-          <div class="card-head">
-            <h2>Saved on this device</h2>
-            <span class="pill">{countStats()} stats</span>
-          </div>
-          <p class="muted">Updated {new Date(stats.updatedAt).toLocaleString()}.</p>
-          <p class="muted">Stats never leave your browser. Re-export after big upgrades or when you change floors (game speed changes per floor).</p>
-          <button class="btn ghost" onClick={clearExportStats}>Delete saved stats</button>
-        </section>
-      )}
+      <section class="card">
+        <div class="card-head">
+          <h2>Save file</h2>
+          {save && <span class="pill">{summary?.sections} sections</span>}
+        </div>
+        <p class="muted">
+          Everything stays in your browser. On macOS the file is at{' '}
+          <code>~/Library/Containers/com.checkbox.idleobeliskminer/Data/Documents/save.dat</code>.
+        </p>
+
+        {save && summary ? (
+          <>
+            <p class="muted">
+              {save.meta.fileName ?? 'save.dat'} · {summary.values.toLocaleString()} values · imported{' '}
+              {new Date(save.meta.importedAt).toLocaleString()}
+            </p>
+            <div class="save-facts">
+              {saveFacts.map(([label, value]) => (
+                <div class="save-fact" key={label}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+            </div>
+            <p class="muted">
+              The save fills contract upgrade levels, drone suit levels, current floor, worlds unlocked, obelisk level and
+              World 4 quest progress. EXPORTSTATS still supplies the computed multipliers.
+            </p>
+            <div class="row">
+              <button class="btn ghost" onClick={clearSaveFile}>Delete save data</button>
+              <button class="btn ghost" onClick={download}>Download parsed JSON</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div
+              class={`dropzone${dragging ? ' over' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const file = e.dataTransfer?.files?.[0];
+                if (file) void importSave(file);
+              }}
+            >
+              <p>Drop <code>save.dat</code> here</p>
+              <label class="btn">
+                Choose save.dat
+                <input
+                  type="file"
+                  accept=".dat,.txt,text/plain,application/octet-stream"
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    const file = (e.target as HTMLInputElement).files?.[0];
+                    if (file) void importSave(file);
+                  }}
+                />
+              </label>
+            </div>
+            {saveError && <p class="error">{saveError}</p>}
+          </>
+        )}
+      </section>
 
       <section class="card">
-        <h2>{stats ? 'Replace with a new export' : 'Add your export'}</h2>
+        <div class="card-head">
+          <h2>EXPORTSTATS</h2>
+          {exported && <span class="pill">{countStats()} stats</span>}
+        </div>
+        <p class="muted">
+          In the game, open the code menu and enter <code>EXPORTSTATS</code> — it copies your computed stats to the clipboard.
+        </p>
+        {exported && (
+          <>
+            <p class="muted">Updated {new Date(exported.updatedAt).toLocaleString()}.</p>
+            <p class="muted">Re-export after big upgrades or when you change floors (game speed changes per floor).</p>
+            <button class="btn ghost" onClick={clearExportStats}>Delete saved EXPORTSTATS</button>
+          </>
+        )}
+      </section>
+
+      <section class="card">
+        <h2>{exported ? 'Replace EXPORTSTATS' : 'Add EXPORTSTATS'}</h2>
         <button class="btn" onClick={paste}>Paste from clipboard</button>
         <textarea
           rows={8}

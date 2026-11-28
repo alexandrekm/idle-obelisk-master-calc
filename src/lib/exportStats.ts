@@ -1,3 +1,4 @@
+import { getSaveDerivedStats } from './saveData';
 import { load, save, remove } from './storage';
 
 /**
@@ -52,10 +53,15 @@ export function clearExportStats() {
 }
 
 function find(key: string): unknown {
-  if (!current) return undefined;
-  const stats = current.raw.stats as Record<string, unknown> | undefined;
-  if (stats && typeof stats === 'object' && key in stats) return stats[key];
-  return current.raw[key];
+  if (current) {
+    const stats = current.raw.stats as Record<string, unknown> | undefined;
+    if (stats && typeof stats === 'object' && key in stats) return stats[key];
+    if (key in current.raw) return current.raw[key];
+  }
+  // The save only supplies keys that EXPORTSTATS does not; the export wins above.
+  const derived = getSaveDerivedStats();
+  if (derived && key in derived) return derived[key];
+  return undefined;
 }
 
 function toNumber(v: unknown): number | undefined {

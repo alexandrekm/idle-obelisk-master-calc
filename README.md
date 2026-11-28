@@ -7,6 +7,9 @@ mobile-friendly web app. Each calculator credits and links its original author.
 - Inputs save on your device (localStorage).
 - Paste your in-game `EXPORTSTATS` once on the **Stats** page; calculators with a
   "Fill from EXPORTSTATS" button read it from there.
+- Import `save.dat` on the **Stats** page too. The save has the raw build the export
+  omits (contract levels, drone suits, current floor, worlds, obelisk level); the two
+  sources merge, and EXPORTSTATS wins when both provide a value.
 - Number fields accept game notation (`1.5sxdc`, `326oc`) or scientific (`3.2e45`).
 
 Game icons in `public/icons/` are Idle Obelisk Miner art by Checkbox Team, taken from the
@@ -22,6 +25,14 @@ npm run dev     # http://localhost:5173
 npm test        # formula checks against the original sheets' values
 npm run build   # outputs dist/
 ```
+
+## Save file
+
+`save.dat` is ASCII hex wrapping a binary container; its `save` entry is UTF-8 INI
+text. `src/lib/saveFile.ts` parses it in the browser, and `src/lib/saveData.ts` maps
+the fields that overlap EXPORTSTATS. Keep that mapping explicit: EXPORTSTATS supplies
+computed multipliers, the save supplies raw levels. The macOS path is
+`~/Library/Containers/com.checkbox.idleobeliskminer/Data/Documents/save.dat`.
 
 ## Deploy (GitHub Pages)
 

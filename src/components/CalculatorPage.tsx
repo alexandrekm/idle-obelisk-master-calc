@@ -219,7 +219,7 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
     if (stats) save(filledKey, stats.updatedAt);
     setResetKey((k) => k + 1);
     if (auto && !filled) return;
-    setToast(filled ? `Filled ${filled} field${filled === 1 ? '' : 's'} from your EXPORTSTATS` : 'None of these fields were in your EXPORTSTATS');
+    setToast(filled ? `Filled ${filled} field${filled === 1 ? '' : 's'} from your saved stats` : 'None of these fields were in your saved stats');
   };
 
   // Fill automatically the first time a calculator is opened after a new export is saved.
@@ -258,8 +258,8 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
           <div class="toolbar">
             {statFields.length > 0 && (
               stats
-                ? <button class="btn" onClick={() => fillFromStats()}>Fill from EXPORTSTATS</button>
-                : <a class="btn ghost" href="#/stats">Add EXPORTSTATS to auto-fill</a>
+                ? <button class="btn" onClick={() => fillFromStats()}>Fill from saved stats</button>
+                : <a class="btn ghost" href="#/stats">Add your stats to auto-fill</a>
             )}
             <button class="btn ghost" onClick={reset}>Reset</button>
           </div>
