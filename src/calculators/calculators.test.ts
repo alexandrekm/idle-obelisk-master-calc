@@ -8,7 +8,7 @@ import upgrades from '../data/contractUpgrades.json';
 import { chanceWithin, DRONES, expectedTime } from './droneCards';
 import { froggerRates } from './frogger';
 import { obeliskFight } from './obeliskFight';
-import { pickaxeDamage } from './pickaxe';
+import { pickaxeCalibrate, pickaxeCalc, pickaxeDamage } from './pickaxe';
 import { binomialAtLeast, distribute, DIVINE_CHANCE, divineRerollPlan, RARITIES, relicTotals } from './relics';
 import { pathCost, skillPath } from './skills';
 import { transmuterBreakpoint } from './transmuter';
@@ -42,6 +42,19 @@ describe('pickaxe damage', () => {
   it('is 1 with nothing set and scales base damage', () => {
     expect(pickaxeDamage({})).toBe(1);
     expect(pickaxeDamage({ baseDamage: 155, polyBonus: 1 })).toBe((156 * 157) / 2);
+  });
+
+  it('calibrates the model to the in-game total and keeps single-field changes proportional', () => {
+    const base = { baseDamage: 155, polyBonus: 1, currentTotal: 1e15 };
+    const calibrated = pickaxeCalibrate(base);
+    expect(calibrated.calibration).toBeCloseTo(1e15 / pickaxeDamage(base));
+
+    const current = pickaxeCalc.compute(calibrated);
+    expect(current.outputs[0].value).toBe(formatBig(1e15));
+
+    const changed = { ...calibrated, baseDamage: 156 };
+    const projected = pickaxeDamage(changed) * Number(calibrated.calibration);
+    expect(pickaxeCalc.compute(changed).outputs[0].value).toBe(formatBig(projected));
   });
 });
 

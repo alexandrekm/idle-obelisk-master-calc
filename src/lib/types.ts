@@ -16,6 +16,8 @@ interface FieldBase {
   statScale?: number;
   /** Also copy the exported value into this field (e.g. seed a what-if with the current level). */
   statAlso?: string;
+  /** Keep the field in state but do not render it in the form. */
+  hidden?: boolean;
 }
 
 export interface NumberField extends FieldBase {
@@ -92,6 +94,8 @@ export interface CalculatorDef {
   source: Source;
   sections: Section[] | ((v: Values) => Section[]);
   compute: (v: Values) => Result;
+  /** Re-anchor a calibrated model after auto-fill (e.g. to an exported total). */
+  calibrate?: (v: Values) => Values;
   /** Fully custom page body, used instead of the generic form. */
   view?: ComponentType<{ def: CalculatorDef }>;
   keywords?: string[];

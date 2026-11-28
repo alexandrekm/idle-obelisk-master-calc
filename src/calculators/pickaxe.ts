@@ -1,5 +1,5 @@
 import { formatBig, formatNum } from '../lib/format';
-import { bool, num, str, type CalculatorDef, type Field, type Section, type Values } from '../lib/types';
+import { bool, num, str, type CalculatorDef, type Field, type Output, type Section, type Values } from '../lib/types';
 
 const n = (id: string, label: string, max?: number, extra: Partial<Field> = {}): Field =>
   ({ kind: 'number', id, label, default: 0, min: 0, step: 1, max, ...extra }) as Field;
@@ -56,6 +56,14 @@ function sections(v: Values): Section[] {
   const upCap = (extra: number) => B('upLunarium') + B('upPinguinus') + extra;
   const conCap = (extra: number) => B('contractCap') + extra;
   return [
+    {
+      title: 'In-game baseline',
+      note: 'Auto-filled from EXPORTSTATS. The model calibrates to this total, so changing an input shows projected damage even while some groups are still manual.',
+      fields: [
+        n('currentTotal', 'In-game pickaxe damage', undefined, { big: true, stat: 'pickaxe_damage' }),
+        n('calibration', 'Calibration factor', undefined, { hidden: true, default: 1, step: 0.000001 }),
+      ],
+    },
     {
       title: 'Your progress',
       note: 'These feed the "per statue / per card / per contract" bonuses and the upgrade caps below.',
@@ -200,6 +208,12 @@ const LABELS: Record<string, string> = {
   upgrades: 'Upgrades (incl. base)', contracts: 'Contracts',
 };
 
+export function pickaxeCalibrate(v: Values): Values {
+  const raw = pickaxeDamage(v);
+  const current = num(v, 'currentTotal');
+  return { ...v, calibration: raw > 0 && current > 0 ? current / raw : 1 };
+}
+
 export const pickaxeCalc: CalculatorDef = {
   id: 'pickaxe-damage',
   icon: 'pickaxe-damage.png',
@@ -208,11 +222,25 @@ export const pickaxeCalc: CalculatorDef = {
   summary: 'Adds up every source of pickaxe damage so you can see what an upgrade is worth.',
   source: { name: "Pickaxe Damage Calculator (Minnie's Version)", author: 'Minnie', url: 'https://docs.google.com/spreadsheets/d/1IHgJtGmvgRwF7UzIqPF9aM2S4dzNOREdHF_XyhXS39M/edit?usp=sharing' },
   sections,
+  calibrate: pickaxeCalibrate,
   compute(v) {
     const g = pickaxeGroups(v);
-    const total = pickaxeDamage(v);
+    const raw = pickaxeDamage(v);
+    const calibration = num(v, 'calibration') || 1;
+    const total = raw * calibration;
+    const current = num(v, 'currentTotal');
+    const outputs: Output[] = [
+      {
+        label: 'Projected pickaxe damage',
+        value: formatBig(total),
+        tone: 'primary',
+        help: total < 1e15 ? Math.round(total).toLocaleString('en-US') : total.toExponential(3),
+      },
+    ];
+    if (current > 0) outputs.push({ label: 'In-game pickaxe damage', value: formatBig(current), tone: 'muted', help: 'From EXPORTSTATS' });
+    if (calibration !== 1) outputs.push({ label: 'Model total (before calibration)', value: formatBig(raw), tone: 'muted', help: `×${formatNum(calibration, 3)} calibration` });
     return {
-      outputs: [{ label: 'Total pickaxe damage', value: formatBig(total), tone: 'primary', help: total < 1e15 ? total.toLocaleString('en-US') : total.toExponential(3) }],
+      outputs,
       tables: [{
         title: 'Multiplier by source',
         columns: ['Source', 'Multiplier'],
@@ -220,7 +248,7 @@ export const pickaxeCalc: CalculatorDef = {
       }],
       notes: [
         'Max values on each field come from the original sheet (game version 2.0.x) and may lag behind the game.',
-        'Save/EXPORTSTATS auto-fill covers progress and caps. Artifact counts, upgrade levels, workshop upgrades, items, store, stars and fishing are still manual, so the total stays low until they are entered.',
+        'The total is calibrated to the EXPORTSTATS in-game value, so changing one input scales it correctly even while some groups are still manual.',
       ],
     };
   },

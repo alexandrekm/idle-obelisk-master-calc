@@ -176,13 +176,19 @@ function Results({ result }: { result: Result }) {
 
 export function CalculatorPage({ def }: { def: CalculatorDef }) {
   const storeKey = `calc:${def.id}`;
-  const [values, setValues] = useState<Values>(() => withDefaults(def, load<Values>(storeKey, {})));
+  const prepare = (raw: Values) => {
+    let v = withDefaults(def, raw);
+    // Only calibrate a fresh/migrated state; a stored calibration is the user's baseline.
+    if (def.calibrate && !(typeof raw.calibration === 'number' && raw.calibration > 0)) v = def.calibrate(v);
+    return v;
+  };
+  const [values, setValues] = useState<Values>(() => prepare(load<Values>(storeKey, {})));
   const [resetKey, setResetKey] = useState(0);
   const [toast, setToast] = useState('');
   const stats = useExportStats();
 
   useEffect(() => {
-    setValues(withDefaults(def, load<Values>(storeKey, {})));
+    setValues(prepare(load<Values>(storeKey, {})));
     window.scrollTo(0, 0);
   }, [def.id]);
 
@@ -214,12 +220,21 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
   const filledKey = `filled:${def.id}`;
   const fillFromStats = (auto = false) => {
     const { next, filled } = fillValues(def, values);
-    setValues(next);
-    save(storeKey, next);
+    const calibrated = def.calibrate ? def.calibrate(next) : next;
+    setValues(calibrated);
+    save(storeKey, calibrated);
     if (stats) save(filledKey, stats.updatedAt);
     setResetKey((k) => k + 1);
     if (auto && !filled) return;
     setToast(filled ? `Filled ${filled} field${filled === 1 ? '' : 's'} from your saved stats` : 'None of these fields were in your saved stats');
+  };
+
+  const recalibrate = () => {
+    if (!def.calibrate) return;
+    const next = def.calibrate(values);
+    setValues(next);
+    save(storeKey, next);
+    setToast('Recalibrated to your in-game total');
   };
 
   // Fill automatically the first time a calculator is opened after a new export is saved.
@@ -231,7 +246,9 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
 
   const reset = () => {
     remove(storeKey);
-    setValues(withDefaults(def, {}));
+    let v = withDefaults(def, {});
+    if (def.calibrate) v = def.calibrate(v);
+    setValues(v);
     setResetKey((k) => k + 1);
     setToast('Inputs reset');
   };
@@ -261,6 +278,7 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
                 ? <button class="btn" onClick={() => fillFromStats()}>Fill from saved stats</button>
                 : <a class="btn ghost" href="#/stats">Add your stats to auto-fill</a>
             )}
+            {def.calibrate && <button class="btn ghost" onClick={recalibrate}>Recalibrate</button>}
             <button class="btn ghost" onClick={reset}>Reset</button>
           </div>
           <div class="calc-grid">
@@ -270,7 +288,7 @@ export function CalculatorPage({ def }: { def: CalculatorDef }) {
                   <summary><span class="summary-title"><Icon file={s.icon ?? iconForText(s.title)} size={22} />{s.title}</span></summary>
                   {s.note && <p class="muted">{s.note}</p>}
                   <div class="fields">
-                    {s.fields.map((f) => <FieldInput f={f} values={values} set={set} key={f.id} />)}
+                    {s.fields.filter((f) => !f.hidden).map((f) => <FieldInput f={f} values={values} set={set} key={f.id} />)}
                   </div>
                 </details>
               ))}
