@@ -152,6 +152,21 @@ export interface SaveSummary {
   currencies: { key: string; value: number }[];
 }
 
+/** Floors before each world: W1 1-42, W2 43-72, W3 73-102, W4 103-132. */
+const WORLD_START_OFFSET = [0, 42, 72, 102];
+
+/**
+ * The game stores `screen` within the current world (`lvlWorld`), 0-based.
+ * The calculators use a global 1-based floor number.
+ */
+export function saveFloor(section: SaveSection): number | undefined {
+  const screen = section.screen;
+  if (typeof screen !== 'number') return undefined;
+  const rawWorld = section.lvlWorld;
+  const world = typeof rawWorld === 'number' ? Math.max(1, Math.min(4, Math.trunc(rawWorld))) : 1;
+  return WORLD_START_OFFSET[world - 1] + screen + 1;
+}
+
 export function summariseSave(file: SaveFile): SaveSummary {
   const sv = file.sections.single_vars ?? {};
   const num = (v: SaveValue | undefined) => (typeof v === 'number' ? v : undefined);
@@ -163,7 +178,7 @@ export function summariseSave(file: SaveFile): SaveSummary {
     xp: num(sv.xp),
     name: typeof sv.minername === 'string' ? sv.minername : undefined,
     world: num(sv.lvlWorld),
-    floor: typeof sv.screen === 'number' ? sv.screen + 1 : undefined,
+    floor: saveFloor(sv),
     playtime: num(sv.secondsPlayed),
     offline: num(sv.secondsOffline),
     sections: Object.keys(file.sections).length,

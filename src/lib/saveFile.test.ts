@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSaveFile, parseIni, summariseSave, SaveParseError } from './saveFile';
+import { parseSaveFile, parseIni, saveFloor, summariseSave, SaveParseError } from './saveFile';
 
 function container(ini: string): Uint8Array {
   const payload = new TextEncoder().encode(ini);
@@ -69,5 +69,12 @@ describe('save.dat parser', () => {
     const summary = summariseSave(parseSaveFile(container(INI)));
     expect(summary).toMatchObject({ level: 11, floor: 2, name: 'Yhfaau', sections: 3, values: 8 });
     expect(summary.currencies).toEqual([{ key: 'ore_0', value: 126 }]);
+  });
+
+  it('converts a per-world screen to a global floor', () => {
+    expect(saveFloor({ screen: 0, lvlWorld: 1 })).toBe(1);
+    expect(saveFloor({ screen: 7, lvlWorld: 2 })).toBe(50);
+    expect(saveFloor({ screen: 0, lvlWorld: 3 })).toBe(73);
+    expect(saveFloor({ screen: 0, lvlWorld: 4 })).toBe(103);
   });
 });
