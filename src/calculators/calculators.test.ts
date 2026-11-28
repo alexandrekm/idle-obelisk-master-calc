@@ -7,6 +7,7 @@ import { contractPoints, normCdf, upgradeCost } from './contracts';
 import upgrades from '../data/contractUpgrades.json';
 import { chanceWithin, DRONES, expectedTime } from './droneCards';
 import { froggerRates } from './frogger';
+import { gemIncomeRates } from './gemIncome';
 import { obeliskFight } from './obeliskFight';
 import { pickaxeCalibrate, pickaxeCalc, pickaxeDamage } from './pickaxe';
 import { binomialAtLeast, distribute, DIVINE_CHANCE, divineRerollPlan, RARITIES, relicTotals } from './relics';
@@ -55,6 +56,35 @@ describe('pickaxe damage', () => {
     const changed = { ...calibrated, baseDamage: 156 };
     const projected = pickaxeDamage(changed) * Number(calibrated.calibration);
     expect(pickaxeCalc.compute(changed).outputs[0].value).toBe(formatBig(projected));
+  });
+});
+
+describe('gem income', () => {
+  const base = {
+    freebieGems: 5, freebieCooldown: 600, jackpotChance: 0, refreshChance: 0,
+    lootMulti: 1, lootbugsPerHour: 0, stonks: false, stonksMulti: 1,
+    fuelDurationMulti: 1, fuelSave: 0, freeBomb: 0, d20Charges: 20,
+    cherryTriple: 0, gemBombChance: 0, cherryBattery: true, froggerLevel: 0,
+    gameSpeed: 1, otherGemsPerHour: 0,
+  };
+
+  it('counts freebies and lootbugs', () => {
+    const r = gemIncomeRates({ ...base, lootbugsPerHour: 10 });
+    expect(r.freebieGemsPerHour).toBeCloseTo(30);
+    expect(r.perLootbug).toBeCloseTo(5);
+    expect(r.lootbugGemsPerHour).toBeCloseTo(50);
+    expect(r.total - r.froggerGemsPerHour).toBeCloseTo(80);
+  });
+
+  it('applies jackpot and refresh to freebies', () => {
+    const r = gemIncomeRates({ ...base, jackpotChance: 25, refreshChance: 50 });
+    expect(r.freebieGemsPerHour).toBeCloseTo(120);
+  });
+
+  it('adds the stonks bonus to lootbugs', () => {
+    const r = gemIncomeRates({ ...base, lootbugsPerHour: 10, stonks: true, stonksMulti: 1 });
+    expect(r.perLootbug).toBeCloseTo(7);
+    expect(r.lootbugGemsPerHour).toBeCloseTo(70);
   });
 });
 

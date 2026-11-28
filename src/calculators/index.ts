@@ -6,6 +6,7 @@ import { cherryCalc } from './cherry';
 import { contractCalc } from './contracts';
 import { droneCardsCalc } from './droneCards';
 import { froggerCalc } from './frogger';
+import { gemIncomeCalc } from './gemIncome';
 import { obeliskFightCalc } from './obeliskFight';
 import { pickaxeCalc } from './pickaxe';
 import { relicCalc } from './relics';
@@ -23,6 +24,7 @@ export const calculators: CalculatorDef[] = [
   transmuterCalc,
   cherryCalc,
   froggerCalc,
+  gemIncomeCalc,
   droneCardsCalc,
   relicCalc,
   w3ChecklistCalc,
