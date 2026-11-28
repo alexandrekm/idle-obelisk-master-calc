@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { baseGameSpeed, FLOOR_ORES, floorRates, FLOORS, perfectRate, portalValue, type FarmStats } from './bestFloor';
 import { portalWeight, variantMulti, veinFloorRates, VEINS, type VeinStats } from './bestVeins';
+import { parseRotation, simulateRotation, type RotationInputs } from './bombRotation';
 import { cherryVsD20 } from './cherry';
 import { contractPoints, normCdf, upgradeCost } from './contracts';
 import upgrades from '../data/contractUpgrades.json';
@@ -85,6 +86,32 @@ describe('gem income', () => {
     const r = gemIncomeRates({ ...base, lootbugsPerHour: 10, stonks: true, stonksMulti: 1 });
     expect(r.perLootbug).toBeCloseTo(7);
     expect(r.lootbugGemsPerHour).toBeCloseTo(70);
+  });
+});
+
+describe('bomb rotation', () => {
+  const base: RotationInputs = {
+    sequence: '', gemsPerGemBomb: 2, batteryRefill: 2, d20Chance: 0, d20Refill: 0,
+    cherryTriple: 0, freeBomb: 0, gemCharges: 5, batteryCharges: 5, cherryCharges: 5,
+    d20Charges: 5, founderCharges: 5, bombCap: 100, fireInterval: 1, gameSpeed: 1,
+    founderDuration: 10, founderMultiplier: 2, cycles: 1,
+  };
+
+  it('parses emoji and names', () => {
+    expect(parseRotation('💎, battery 🍒 d20 founder')).toEqual(['gem', 'battery', 'cherry', 'd20', 'founder']);
+  });
+
+  it('counts gem bombs and cherry free bombs', () => {
+    expect(simulateRotation(['gem'], base).gemsPerCycle).toBe(2);
+    const cherry = simulateRotation(['cherry', 'gem'], { ...base, gemCharges: 1, cherryCharges: 1 });
+    expect(cherry.gemsPerCycle).toBe(2);
+    expect(cherry.freeBombs).toBe(1);
+  });
+
+  it('refills gem charges with batteries', () => {
+    const r = simulateRotation(['battery', 'battery', 'battery', 'gem'], { ...base, gemCharges: 0 });
+    expect(r.gemsPerCycle).toBe(2);
+    expect(r.gemBombs).toBe(1);
   });
 });
 

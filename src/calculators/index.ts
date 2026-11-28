@@ -2,6 +2,7 @@ import type { CalculatorDef } from '../lib/types';
 import { w3ChecklistCalc } from '../components/Checklist';
 import { bestFloorCalc } from './bestFloor';
 import { bestVeinsCalc } from './bestVeins';
+import { bombRotationCalc } from './bombRotation';
 import { cherryCalc } from './cherry';
 import { contractCalc } from './contracts';
 import { droneCardsCalc } from './droneCards';
@@ -21,6 +22,7 @@ export const calculators: CalculatorDef[] = [
   contractCalc,
   bestFloorCalc,
   bestVeinsCalc,
+  bombRotationCalc,
   transmuterCalc,
   cherryCalc,
   froggerCalc,

@@ -44,7 +44,12 @@ export interface SelectField extends FieldBase {
   options: { value: string; label: string }[];
 }
 
-export type Field = NumberField | BoolField | SelectField;
+export interface TextField extends FieldBase {
+  kind: 'text';
+  default: string;
+}
+
+export type Field = NumberField | BoolField | SelectField | TextField;
 
 export interface Section {
   title: string;

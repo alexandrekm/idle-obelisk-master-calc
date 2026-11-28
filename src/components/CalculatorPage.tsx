@@ -132,6 +132,23 @@ function FieldInput({ f, values, set }: { f: Field; values: Values; set: (id: st
       </div>
     );
   }
+  if (f.kind === 'text') {
+    return (
+      <div class="field">
+        <label for={`f-${f.id}`} class="field-label"><Icon file={icon} size={18} />{f.label}</label>
+        <input
+          id={`f-${f.id}`}
+          type="text"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellcheck={false}
+          value={String(values[f.id] ?? '')}
+          onInput={(e) => set(f.id, (e.target as HTMLInputElement).value)}
+        />
+        {f.help && <small class="hint">{f.help}</small>}
+      </div>
+    );
+  }
   return (
     <div class="field">
       <label for={`f-${f.id}`} class="field-label"><Icon file={icon} size={18} />{f.label}</label>
