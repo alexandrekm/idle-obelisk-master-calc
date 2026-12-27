@@ -56,7 +56,8 @@ and add a test in `calculators.test.ts` using values the original sheet computed
 Best Floor to Farm (ores and veins), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Drone Cards & Shards, Relic
 Expectations, Late World 3 Checklist, and the five wiki calculators (Drone Grade, Drone
 Points, Level Exp, Lootbug Speed, Prestige Points). The **Arch Simulator & Optimizer**
-is embedded on its own page (`#/arch-sim`).
+is embedded on its own page (`#/arch-sim`); the page also converts the loaded save into
+the optimizer’s `player_state.json` for drag-and-drop into its Import Data box.
 
 **Linked, not ported yet** (shown under "Not ported yet" in the app): Total Resources,
 Ore & Bar, Ultimate Gem (remaining tabs: gifts, chests, fishing, Arcanist), Let's Go Fishing, Star Gain
