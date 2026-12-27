@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { byId, calculators, CATEGORY_ORDER } from './calculators';
 import { externalTools } from './calculators/external';
 import { CalculatorPage } from './components/CalculatorPage';
+import { ArchSimPage } from './components/ArchSimPage';
 import { CATEGORY_ICONS, Icon } from './components/Icon';
 import { useExportStats, useHashRoute } from './components/hooks';
 import { StatsPage } from './components/StatsPage';
@@ -48,6 +49,21 @@ function Home() {
         );
       })}
 
+      {(!needle || match('Simulators', 'Arch Simulator & Optimizer', 'archaeology', 'arch')) && (
+        <section>
+          <h2 class="cat"><Icon file={CATEGORY_ICONS.Simulators} size={20} />Simulators</h2>
+          <div class="tiles">
+            <a class="tile" href="#/arch-sim">
+              <Icon file="arch-icon.png" />
+              <div class="tile-text">
+                <strong>Arch Simulator &amp; Optimizer</strong>
+                <span>Embedded archaeology simulator: floor pushing, EXP, fragments and card farming.</span>
+              </div>
+            </a>
+          </div>
+        </section>
+      )}
+
       {ext.length > 0 && (
         <section>
           <h2 class="cat">Not ported yet</h2>
@@ -85,6 +101,8 @@ export function App() {
     page = def ? <CalculatorPage def={def} key={`${def.id}:${notation}`} /> : <p class="muted">Calculator not found. <a href="#/">Back</a></p>;
   } else if (route === 'stats') {
     page = <StatsPage />;
+  } else if (route === 'arch-sim') {
+    page = <ArchSimPage />;
   } else {
     page = <Home />;
   }

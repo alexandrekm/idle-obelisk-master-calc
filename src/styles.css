@@ -142,6 +142,17 @@ main {
 
 /* ---- calculator page ---- */
 .calc-head { margin-bottom: 12px; }
+.arch-frame-wrap { margin: 12px 0 8px; }
+.arch-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 250px);
+  min-height: 720px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.small { font-size: 0.85rem; }
 .back { display: inline-block; margin-bottom: 8px; text-decoration: none; padding: 4px 0; }
 .credit { font-size: 0.85rem; color: var(--muted); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

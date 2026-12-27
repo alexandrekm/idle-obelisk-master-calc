@@ -55,12 +55,13 @@ and add a test in `calculators.test.ts` using values the original sheet computed
 **Ported:** Pickaxe Damage, Skill Points, Obelisk Fight, Contracts & Damage,
 Best Floor to Farm (ores and veins), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Drone Cards & Shards, Relic
 Expectations, Late World 3 Checklist, and the five wiki calculators (Drone Grade, Drone
-Points, Level Exp, Lootbug Speed, Prestige Points).
+Points, Level Exp, Lootbug Speed, Prestige Points). The **Arch Simulator & Optimizer**
+is embedded on its own page (`#/arch-sim`).
 
 **Linked, not ported yet** (shown under "Not ported yet" in the app): Total Resources,
-Ore & Bar, Ultimate Gem (remaining tabs: gifts, chests, fishing, Arcanist), Fishing Gem Spending, Star Gain
-Checklist (Ob60), Archaeology Calculator, Damage Ledger. Tools that run on their own
-server or as desktop programs (Relic Solver, Arch Optimizer, Event Simulator) stay as links.
+Ore & Bar, Ultimate Gem (remaining tabs: gifts, chests, fishing, Arcanist), Let's Go Fishing, Star Gain
+Calc & Checklist, Archaeology Calculator, Relic Calculator, Damage Ledger, Event Upgrade Planner. Tools that run on their own
+server or as desktop programs (Relic Solver, Event Simulator) stay as links.
 
 ### Where the ports differ from the originals
 
