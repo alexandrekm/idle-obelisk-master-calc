@@ -53,14 +53,15 @@ and add a test in `calculators.test.ts` using values the original sheet computed
 ## Status
 
 **Ported:** Pickaxe Damage, Skill Points, Obelisk Fight, Contracts & Damage,
-Best Floor to Farm (ores and veins), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Drone Cards & Shards, Relic
-Expectations, Late World 3 Checklist, and the five wiki calculators (Drone Grade, Drone
+Best Floor to Farm (ores and veins), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Let's Go Fishing (upgrades, gem enhancements, fishing skill
+tree, fish/legendary card farming, gild/tribute spend and legendary reference), Drone
+Cards & Shards, Relic Expectations, Late World 3 Checklist, and the five wiki calculators (Drone Grade, Drone
 Points, Level Exp, Lootbug Speed, Prestige Points). The **Arch Simulator & Optimizer**
 is embedded on its own page (`#/arch-sim`); the page also converts the loaded save into
 the optimizer’s `player_state.json` for drag-and-drop into its Import Data box.
 
 **Linked, not ported yet** (shown under "Not ported yet" in the app): Total Resources,
-Ore & Bar, Ultimate Gem (remaining tabs: gifts, chests, fishing, Arcanist), Let's Go Fishing, Star Gain
+Ore & Bar, Ultimate Gem (remaining tabs: gifts, chests, fishing, Arcanist), Star Gain
 Calc & Checklist, Archaeology Calculator, Relic Calculator, Damage Ledger, Event Upgrade Planner. Tools that run on their own
 server or as desktop programs (Relic Solver, Event Simulator) stay as links.
 
@@ -75,3 +76,8 @@ server or as desktop programs (Relic Solver, Event Simulator) stay as links.
 - **Skill Points:** the freebie count no longer subtracts your shards twice.
 - **Contracts:** the last two World 4 upgrades used the wrong cost column in the
   sheet; they now use their own.
+- **Let's Go Fishing:** card farming uses the sheet's automatic assignment (every dock
+  gets the fisher and all drones) rather than per-dock overrides. The
+  "Growth/Million Gems" toggle is not exposed, so enhancement/skill ratings use the
+  default Cost/Benefit mode. Account bonuses the save doesn't expose (bundles, bar
+  upgrade, statues, stars, idol levels, infernal bonuses) are manual inputs.

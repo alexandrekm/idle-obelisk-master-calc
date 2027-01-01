@@ -260,4 +260,34 @@ describe('save-derived stats', () => {
     f.sections.single_vars.lvlWorld = 9;
     expect(saveDerivedStats(f).worlds_unlocked).toBe(4);
   });
+
+  it('fills the fishing calculator from save arrays', () => {
+    const f = file();
+    f.sections.fish = {
+      ...indexed('lvlFishUpg_', [3, 2, 1, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      ...indexed('lvlFishEnh_', [4, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      ...indexed('lvlCardLegoFish_', Array.from({ length: 11 }, (_, i) => (i === 0 ? 3 : 0))),
+      ...indexed('lego_fish_lvl_', Array.from({ length: 11 }, (_, i) => (i === 0 ? 2 : 0))),
+    };
+    f.sections.cards = { ...f.sections.cards, ...indexed('cardsFish_', Array.from({ length: 44 }, (_, i) => (i === 0 ? 3 : 0))) };
+    f.sections.single_vars.forbidden_sushi_eaten = 5;
+    f.sections.pets = { ...f.sections.pets, pet_12: 7, pets_quest_lvl_12: 2, is_pet_skin_a_owned_12: 1 };
+    f.sections.skilltree_levels = { ...f.sections.skilltree_levels, skilltreeLvl_42: 1, skilltreeLvl_44: 2, skilltreeLvl_43: 1, skilltreeLvl_45: 1, skilltreeLvl_51: 2, skilltreeLvl_52: 1 };
+
+    setSaveFile(f);
+    const { next } = fillValues(byId.get('fishing')!, {});
+    expect(next).toMatchObject({
+      upg0: 3, upg1: 2, upg2: 1, upg3: 4,
+      enh0: 4, enh1: 1, enh2: 2,
+      card0: 3,
+      legCard0: 3,
+      legTrib0: 2,
+      skillFwf: 1, skillLpu: 2, skillFriendship: 1, skillWtf: 1, skillMotley: 2, skillComplet: 1,
+      nibblesLevel: 7, nibblesQuest: 2, drCoolSkin: true, forbiddenSushiUsed: 5,
+    });
+    expect(statArrayItem('fishing_upgrades_array', 1)).toBe(3);
+    expect(statArrayItem('fishing_regular_card_array', 1)).toBe(3);
+    expect(statArrayItem('fishing_legendary_card_levels_array', 1)).toBe(3);
+    expect(statArrayItem('fishing_legendary_tribute_levels_array', 1)).toBe(2);
+  });
 });

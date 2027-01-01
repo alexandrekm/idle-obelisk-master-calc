@@ -158,6 +158,12 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
     setNumber('save_skill_tons_of_damage', unlocked(35));
     setNumber('save_skill_poly_power', unlocked(39));
     setNumber('save_skill_mincer', unlocked(58));
+    setNumber('save_skill_fwf', skills[42] ?? 0);
+    setNumber('save_skill_lpu', skills[44] ?? 0);
+    setNumber('save_skill_friendship', skills[43] ?? 0);
+    setNumber('save_skill_wtf', skills[45] ?? 0);
+    setNumber('save_skill_motley', skills[51] ?? 0);
+    setNumber('save_skill_completionist', skills[52] ?? 0);
   }
 
   // Challenge upgrade levels: per-contract, per-skill-node, and per-obelisk-level damage.
@@ -186,7 +192,23 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
     setNumber('save_dwarf_level', pets[1] ?? 0);
     setNumber('save_whale_level', pets[6] ?? 0);
     setNumber('save_dino_level', pets[11] ?? 0);
+    setNumber('save_pet_nibbles_level', pets[12] ?? 0);
   }
+  setNumber('save_pet_nibbles_quest', numberIn(file, 'pets', 'pets_quest_lvl_12'));
+  setNumber('save_pet_nibbles_drcool', numberIn(file, 'pets', 'is_pet_skin_a_owned_12'));
+  setNumber('forbidden_sushi_eaten', numberIn(file, 'single_vars', 'forbidden_sushi_eaten'));
+
+  // Fishing: arrays match the in-game EXPORTSTATS arrays of the same name.
+  const fishUpgrades = saveSeries(file, 'fish', 'lvlFishUpg_', 18);
+  if (fishUpgrades.length) stats.fishing_upgrades_array = fishUpgrades;
+  const fishEnhance = saveSeries(file, 'fish', 'lvlFishEnh_', 15);
+  if (fishEnhance.length) stats.fishing_enhance_array = fishEnhance;
+  const fishCards = saveSeries(file, 'cards', 'cardsFish_', 44);
+  if (fishCards.length) stats.fishing_regular_card_array = fishCards;
+  const legendaryCards = saveSeries(file, 'fish', 'lvlCardLegoFish_', 11);
+  if (legendaryCards.length) stats.fishing_legendary_card_levels_array = legendaryCards;
+  const legendaryTributes = saveSeries(file, 'fish', 'lego_fish_lvl_', 11);
+  if (legendaryTributes.length) stats.fishing_legendary_tribute_levels_array = legendaryTributes;
 
   const statues = saveSeries(file, 'statues', 'statue_', 9);
   const statues2 = saveSeries(file, 'statues_2', 'statue2_', 9);
