@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { clearExportStats, countStats, parseExportStats, setExportStats } from '../lib/exportStats';
 import { formatBig } from '../lib/format';
 import { clearSaveFile, setSaveFile } from '../lib/saveData';
@@ -9,6 +9,15 @@ function errorText(e: unknown) {
   return e instanceof Error ? e.message : 'Could not read that.';
 }
 
+const SAVE_FOLDER = '~/Library/Containers/com.checkbox.idleobeliskminer/Data/Documents';
+
+type SavePicker = (options: {
+  id?: string;
+  multiple?: boolean;
+  startIn?: string;
+  types?: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<{ getFile: () => Promise<File> }[]>;
+
 export function StatsPage() {
   const exported = useRawExportStats();
   const save = useSaveFile();
@@ -16,6 +25,8 @@ export function StatsPage() {
   const [error, setError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [dragging, setDragging] = useState(false);
+  const [pickerNote, setPickerNote] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const apply = (t: string) => {
     try {
@@ -44,6 +55,35 @@ export function StatsPage() {
       setSaveError('');
     } catch (e) {
       setSaveError(errorText(e));
+    }
+  };
+
+  const pickSave = async () => {
+    const picker = (window as unknown as { showOpenFilePicker?: SavePicker }).showOpenFilePicker;
+    if (!picker) {
+      fileInput.current?.click();
+      return;
+    }
+    try {
+      const [handle] = await picker.call(window, {
+        id: 'iom-save',
+        multiple: false,
+        startIn: 'documents',
+        types: [{ description: 'Idle Obelisk Miner save', accept: { 'application/octet-stream': ['.dat', '.txt'] } }],
+      });
+      await importSave(await handle.getFile());
+    } catch (e) {
+      if ((e as DOMException | undefined)?.name === 'AbortError') return;
+      setSaveError(errorText(e));
+    }
+  };
+
+  const copySaveFolder = async () => {
+    try {
+      await navigator.clipboard.writeText(SAVE_FOLDER);
+      setPickerNote('Folder path copied. In the file dialog press ⇧⌘G, paste it, then choose save.dat.');
+    } catch {
+      setPickerNote(`Copy this folder path: ${SAVE_FOLDER}`);
     }
   };
 
@@ -136,18 +176,25 @@ export function StatsPage() {
               }}
             >
               <p>Drop <code>save.dat</code> here</p>
-              <label class="btn">
-                Choose save.dat
-                <input
-                  type="file"
-                  accept=".dat,.txt,text/plain,application/octet-stream"
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const file = (e.target as HTMLInputElement).files?.[0];
-                    if (file) void importSave(file);
-                  }}
-                />
-              </label>
+              <div class="row">
+                <button type="button" class="btn" onClick={() => void pickSave()}>Find save.dat</button>
+                <button type="button" class="btn ghost" onClick={() => void copySaveFolder()}>Copy save folder path</button>
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".dat,.txt,text/plain,application/octet-stream"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = (e.target as HTMLInputElement).files?.[0];
+                  if (file) void importSave(file);
+                }}
+              />
+              <p class="muted small">
+                Browsers can’t open a folder directly. Use <strong>Copy save folder path</strong>, then press ⇧⌘G in
+                the file dialog and paste it. The picker remembers the last folder after the first pick.
+              </p>
+              {pickerNote && <p class="note">{pickerNote}</p>}
             </div>
             {saveError && <p class="error">{saveError}</p>}
           </>
