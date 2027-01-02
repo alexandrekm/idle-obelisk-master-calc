@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { applyBackupState, backupFileName, buildBackupText, parseBackupText, snapshotState } from '../lib/backup';
 import { clearExportStats, countStats, parseExportStats, setExportStats } from '../lib/exportStats';
 import { formatBig } from '../lib/format';
 import { clearSaveFile, setSaveFile } from '../lib/saveData';
@@ -26,6 +27,9 @@ export function StatsPage() {
   const [saveError, setSaveError] = useState('');
   const [dragging, setDragging] = useState(false);
   const [pickerNote, setPickerNote] = useState('');
+  const [backupPass, setBackupPass] = useState('');
+  const [backupMessage, setBackupMessage] = useState('');
+  const [backupError, setBackupError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
   const apply = (t: string) => {
@@ -95,6 +99,40 @@ export function StatsPage() {
     a.download = 'save.parsed.json';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const exportBackup = async () => {
+    setBackupMessage('');
+    setBackupError('');
+    try {
+      const encrypted = backupPass.trim().length > 0;
+      const text = await buildBackupText(snapshotState(), backupPass);
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = backupFileName(encrypted);
+      a.click();
+      URL.revokeObjectURL(url);
+      setBackupMessage(encrypted
+        ? 'Encrypted backup downloaded. Keep the passphrase — it is required to import this file.'
+        : 'Backup downloaded. It is not encrypted.');
+    } catch (e) {
+      setBackupError(errorText(e));
+    }
+  };
+
+  const importBackup = async (file: File) => {
+    setBackupMessage('');
+    setBackupError('');
+    try {
+      const contents = await parseBackupText(await file.text(), backupPass);
+      if (!window.confirm('Replace all calculator inputs, imported EXPORTSTATS and save.dat on this device with this backup?')) return;
+      applyBackupState(contents.state, true);
+      setBackupMessage('Backup imported. Reloading…');
+      setTimeout(() => window.location.reload(), 400);
+    } catch (e) {
+      setBackupError(errorText(e));
+    }
   };
 
   const summary = save ? summariseSave(save) : null;
@@ -199,6 +237,52 @@ export function StatsPage() {
             {saveError && <p class="error">{saveError}</p>}
           </>
         )}
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Backup &amp; transfer</h2>
+          <span class="pill">export / import</span>
+        </div>
+        <p class="muted">
+          Download one file containing all calculator inputs, imported EXPORTSTATS and save.dat, then import it on another
+          device. Nothing is uploaded to a server.
+        </p>
+        <div class="field">
+          <label for="backup-pass">Passphrase (optional)</label>
+          <input
+            id="backup-pass"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Leave blank for an unencrypted file"
+            value={backupPass}
+            onInput={(e) => setBackupPass((e.target as HTMLInputElement).value)}
+          />
+          <small class="hint">If set, the file is encrypted with AES-GCM. Use the same passphrase when importing.</small>
+        </div>
+        <div class="row">
+          <button class="btn" onClick={() => void exportBackup()}>Export state file</button>
+          <label class="btn ghost">
+            Import state file
+            <input
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const input = e.target as HTMLInputElement;
+                const file = input.files?.[0];
+                input.value = '';
+                if (file) void importBackup(file);
+              }}
+            />
+          </label>
+        </div>
+        {backupMessage && <p class="note">{backupMessage}</p>}
+        {backupError && <p class="error">{backupError}</p>}
+        <p class="muted small">
+          Importing replaces calculator inputs, EXPORTSTATS and the imported save on this device. Export a backup first if you
+          want to keep the current state.
+        </p>
       </section>
 
       <section class="card">

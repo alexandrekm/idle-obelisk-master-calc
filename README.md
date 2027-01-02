@@ -34,6 +34,10 @@ the fields that overlap EXPORTSTATS. Keep that mapping explicit: EXPORTSTATS sup
 computed multipliers, the save supplies raw levels. The macOS path is
 `~/Library/Containers/com.checkbox.idleobeliskminer/Data/Documents/save.dat`.
 
+The **Stats** page's **Backup & transfer** card exports all browser state (calculator
+inputs, imported EXPORTSTATS and save.dat) to one JSON file and imports it on another
+device. An optional passphrase encrypts the file with AES-GCM; nothing is uploaded.
+
 ## Deploy (GitHub Pages)
 
 Push to `main` on GitHub, then in the repo's **Settings → Pages** set **Source** to

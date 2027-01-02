@@ -242,7 +242,7 @@ details[open] > summary { margin-bottom: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > label { font-size: 0.9rem; color: var(--muted); }
 .input-wrap { position: relative; display: flex; align-items: center; }
-.field input[type='text'], .field select, textarea {
+.field input[type='text'], .field input[type='password'], .field select, textarea {
   width: 100%;
   font: inherit;
   font-size: 16px; /* prevents iOS zoom on focus */
