@@ -81,6 +81,7 @@ export function saveDerivedStats(file: SaveFile): Record<string, unknown> {
   setNumber('current_floor', numberIn(file, 'single_vars', 'screen'));
   setNumber('obelisk_level', numberIn(file, 'single_vars', 'obeliskLvl'));
   setNumber('world_4_quest_progress', numberIn(file, 'single_vars', 'quests_complete_w4'));
+  setNumber('save_obelisk_damage_done', numberIn(file, 'single_vars', 'obeliskDamageDoneToCurrent'));
 
   const world = numberIn(file, 'single_vars', 'lvlWorld');
   if (world !== undefined) stats.worlds_unlocked = Math.max(1, Math.min(4, Math.trunc(world)));

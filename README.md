@@ -57,7 +57,7 @@ and add a test in `calculators.test.ts` using values the original sheet computed
 ## Status
 
 **Ported:** Pickaxe Damage, Skill Points, Obelisk Fight, Contracts & Damage,
-Best Floor to Farm (ores and veins), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Let's Go Fishing (upgrades, gem enhancements, fishing skill
+Best Floor to Farm (ores and veins), Can I Beat the Next Obelisk? (armor check, fight estimate and blockers), Transmuter vs BoP, Cherry Gem vs D20, Frogger Gem Rate, Gem Income v1 (freebies, lootbugs, Frogger), Bomb Rotation v1, Let's Go Fishing (upgrades, gem enhancements, fishing skill
 tree, fish/legendary card farming, gild/tribute spend and legendary reference), Drone
 Cards & Shards, Relic Expectations, Late World 3 Checklist, and the five wiki calculators (Drone Grade, Drone
 Points, Level Exp, Lootbug Speed, Prestige Points). The **Arch Simulator & Optimizer**
@@ -85,3 +85,8 @@ server or as desktop programs (Relic Solver, Event Simulator) stay as links.
   "Growth/Million Gems" toggle is not exposed, so enhancement/skill ratings use the
   default Cost/Benefit mode. Account bonuses the save doesn't expose (bundles, bar
   upgrade, statues, stars, idol levels, infernal bonuses) are manual inputs.
+- **Can I Beat the Next Obelisk?:** uses the wiki's base HP/armor formulas for the
+  next level, the save's current obelisk damage progress, and EXPORTSTATS'
+  `obelisk_armor_reduction` as a multiplier (0.28 = 28% of base armor). The "what to
+  do" advice is rule-based on whether armor blocks damage and how far away it is;
+  it does not simulate every upgrade path.

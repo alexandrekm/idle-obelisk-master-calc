@@ -9,6 +9,7 @@ import { droneCardsCalc } from './droneCards';
 import { froggerCalc } from './frogger';
 import { fishingCalc } from './fishing';
 import { gemIncomeCalc } from './gemIncome';
+import { nextObeliskCalc } from './nextObelisk';
 import { obeliskFightCalc } from './obeliskFight';
 import { pickaxeCalc } from './pickaxe';
 import { relicCalc } from './relics';
@@ -20,6 +21,7 @@ export const calculators: CalculatorDef[] = [
   pickaxeCalc,
   skillPointCalc,
   obeliskFightCalc,
+  nextObeliskCalc,
   contractCalc,
   bestFloorCalc,
   bestVeinsCalc,

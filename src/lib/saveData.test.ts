@@ -290,4 +290,35 @@ describe('save-derived stats', () => {
     expect(statArrayItem('fishing_legendary_card_levels_array', 1)).toBe(3);
     expect(statArrayItem('fishing_legendary_tribute_levels_array', 1)).toBe(2);
   });
+
+  it('fills the next-obelisk advisor from save and EXPORTSTATS', () => {
+    const f = file();
+    f.sections.single_vars.obeliskDamageDoneToCurrent = 1234;
+    f.sections.single_vars.skillpoints = 29;
+    setSaveFile(f);
+    setExportStats({
+      stats: {
+        pickaxe_damage: 5000,
+        pickaxe_attack_speed_per_second: 2,
+        obelisk_armor_reduction: 0.28,
+        game_speed_multi: 2,
+        obelisk_timer_add: 1.5,
+        obelisk_cooldown_multi: 0.58,
+      },
+    });
+    const { next } = fillValues(byId.get('next-obelisk')!, {});
+    expect(next).toMatchObject({
+      obeliskLevel: 12,
+      damageDone: 1234,
+      armorReduction: 0.28,
+      damage: 5000,
+      attackSpeed: 2,
+      gameSpeed: 2,
+      timerAdd: 1.5,
+      cooldownMulti: 0.58,
+      rockCake: true,
+      primalMeat: false,
+      skillPoints: 29,
+    });
+  });
 });
