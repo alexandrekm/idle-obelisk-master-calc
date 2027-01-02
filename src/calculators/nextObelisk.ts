@@ -1,6 +1,7 @@
 import { formatBig, formatDuration, formatInt, formatNum, formatPct } from '../lib/format';
 import { bool, num, type CalculatorDef, type Field, type Values } from '../lib/types';
 import { obeliskFight, type PickStats } from './obeliskFight';
+import { pickaxeCalc, pickaxeGroups } from './pickaxe';
 
 /** Wiki formulas for the base obelisk stats (before armor reduction). */
 export function obeliskBaseArmor(level: number): number {
@@ -48,6 +49,39 @@ const pickFields: Field[] = [
   stat('cooldownMulti', 'Obelisk cooldown multi', 'obelisk_cooldown_multi', 1),
 ];
 
+const itemFields: Field[] = [
+  { kind: 'bool', id: 'rockCake', label: 'Use Rock Cake (+30% pickaxe damage)', default: false, stat: 'save_rock_cake' },
+  { kind: 'bool', id: 'primalMeat', label: 'Use Primal Meat (+100% pickaxe damage)', default: false, stat: 'save_primal_meat' },
+  { kind: 'bool', id: 'goldenPrimalMeat', label: 'Use Golden Primal Meat (Primal Meat gives +200% instead)', default: false },
+  { kind: 'bool', id: 'hamburger', label: 'Use Hamburger (3× base pickaxe damage)', default: false, stat: 'save_hamburger' },
+  { kind: 'bool', id: 'goldenHamburger', label: 'Use Golden Hamburger (doubles Hamburger)', default: false },
+  { kind: 'number', id: 'hamburgerWorkshop', label: 'Hamburger workshop upgrade level', default: 0, min: 0, step: 1, help: 'Each level adds +0.12× to Hamburger (base 3×; max 8.64×); check the item tooltip.' },
+  { kind: 'number', id: 'extraDamageMultiplier', label: 'Extra pickaxe damage multiplier (what-if)', default: 1, min: 1, step: 0.1, suffix: '×', help: 'Test a future upgrade: 1.2 = +20% damage.' },
+  { kind: 'number', id: 'skillPoints', label: 'Unspent skill points', default: 0, min: 0, step: 1, stat: 'save_skill_points', hidden: true },
+];
+
+const contractFields: Field[] = [
+  { kind: 'number', id: 'contracts', label: 'Contracts completed', default: 0, min: 0, step: 1, big: true, stat: 'save_contracts_completed' },
+  { kind: 'number', id: 'con1', label: 'W1: Pick damage per contract +1% (level)', default: 0, min: 0, step: 1, statArray: ['contracts_array', 1] },
+  { kind: 'number', id: 'con15', label: 'W1: Pick damage +15% (level)', default: 0, min: 0, step: 1, statArray: ['contracts_array', 7] },
+  { kind: 'number', id: 'con008', label: 'W3: Pick damage 1.08× (level)', default: 0, min: 0, step: 1, statArray: ['contracts_array', 24] },
+  { kind: 'number', id: 'extraContracts', label: 'What-if: extra contracts completed', default: 0, min: 0, step: 1, big: true, help: 'Scales damage using your current contract upgrade levels.' },
+];
+
+const hiddenPickaxeFields: Field[] = (() => {
+  const own = new Set([
+    'obeliskLevel', 'damageDone', 'armorReduction',
+    ...pickFields.map((f) => f.id),
+    ...itemFields.map((f) => f.id),
+    ...contractFields.map((f) => f.id),
+  ]);
+  const source = typeof pickaxeCalc.sections === 'function' ? pickaxeCalc.sections({}) : pickaxeCalc.sections;
+  return source
+    .flatMap((s) => s.fields)
+    .filter((f) => !own.has(f.id) && f.id !== 'currentTotal' && f.id !== 'calibration')
+    .map((f) => ({ ...f, hidden: true }));
+})();
+
 function pickStats(v: Values, damage: number): PickStats {
   return {
     damage,
@@ -60,14 +94,27 @@ function pickStats(v: Values, damage: number): PickStats {
   };
 }
 
+function contractFactorAt(v: Values, completed: number) {
+  const con1 = Math.max(0, num(v, 'con1'));
+  const con15 = Math.max(0, num(v, 'con15'));
+  const con008 = Math.max(0, num(v, 'con008'));
+  return (1 + con1 * completed * 0.01 + con15 * 0.15) * (1 + con008 * 0.08);
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  artifacts: 'Artifacts', items: 'Items', relics: 'Relics', store: 'Store', workshop: 'Workshop', skills: 'Skills',
+  challenges: 'Challenges', cards: 'Cards', pets: 'Pets', construct: 'Construct', stars: 'Stargazing',
+  fishing: 'Fishing', upgrades: 'Upgrades', contracts: 'Contracts',
+};
+
 export const nextObeliskCalc: CalculatorDef = {
   id: 'next-obelisk',
   icon: 'obelisk-base-icon.png',
   title: 'Can I Beat the Next Obelisk?',
   category: 'Decisions',
-  summary: 'Checks the next obelisk\'s HP and armor against your pickaxe damage: can you hurt it, how many fights, and what is blocking you.',
+  summary: 'Checks the next obelisk\'s HP and armor against your pickaxe damage: can you hurt it, how many fights, and every damage source you can improve.',
   source: { name: 'Obelisk wiki (HP/armor formulas) + Obelisk Fight Calculator', author: 'Idle Obelisk Miner Wiki / ZanyT', url: 'https://shminer.miraheze.org/wiki/Obelisk' },
-  keywords: ['next obelisk', 'can i beat', 'armor', 'blocked', 'damage', 'progression', 'what to do'],
+  keywords: ['next obelisk', 'can i beat', 'armor', 'blocked', 'damage', 'progression', 'what to do', 'hamburger', 'contracts'],
   sections: [
     {
       title: 'Next obelisk',
@@ -80,19 +127,19 @@ export const nextObeliskCalc: CalculatorDef = {
     },
     {
       title: 'Pickaxe stats',
-      fields: pickFields,
+      fields: [...pickFields, ...hiddenPickaxeFields],
     },
     {
       title: 'Items & what-if',
       collapsed: true,
-      note: 'Rock Cake and Primal Meat both raise base pickaxe damage additively: ×1.3 and ×2.3 together for the fight.',
-      fields: [
-        { kind: 'bool', id: 'rockCake', label: 'Use Rock Cake (+30% pickaxe damage)', default: false, stat: 'save_rock_cake' },
-        { kind: 'bool', id: 'primalMeat', label: 'Use Primal Meat (+100% pickaxe damage)', default: false, stat: 'save_primal_meat' },
-        { kind: 'bool', id: 'goldenPrimalMeat', label: 'Use Golden Primal Meat (+200% pickaxe damage)', default: false },
-        { kind: 'number', id: 'extraDamageMultiplier', label: 'Extra pickaxe damage multiplier (what-if)', default: 1, min: 1, step: 0.1, suffix: '×', help: 'Test a future upgrade: 1.2 = +20% damage.' },
-        { kind: 'number', id: 'skillPoints', label: 'Unspent skill points', default: 0, min: 0, step: 1, stat: 'save_skill_points', hidden: true },
-      ],
+      note: 'Rock Cake (+30%) and Primal Meat (+100%, +200% with Golden) add together; Hamburger multiplies the result (base 3×, up to 8.64× with workshop levels; Golden doubles it).',
+      fields: itemFields,
+    },
+    {
+      title: 'Contracts',
+      collapsed: true,
+      note: 'Contract damage upgrades are auto-filled from the save. Use the what-if field to test extra completed contracts.',
+      fields: contractFields,
     },
   ],
   compute(v) {
@@ -105,16 +152,35 @@ export const nextObeliskCalc: CalculatorDef = {
     const damageDone = Math.min(baseHp, Math.max(0, num(v, 'damageDone')));
     const remainingHp = Math.max(0, baseHp - damageDone);
 
+    const contracts = Math.max(0, num(v, 'contracts'));
+    const con1 = Math.max(0, num(v, 'con1'));
+    const con15 = Math.max(0, num(v, 'con15'));
+    const con008 = Math.max(0, num(v, 'con008'));
+    const extraContracts = Math.max(0, num(v, 'extraContracts'));
+    const currentContractFactor = contractFactorAt(v, contracts);
+    const extraContractFactor = currentContractFactor > 0
+      ? contractFactorAt(v, contracts + extraContracts) / currentContractFactor
+      : 1;
+
     const rawDamage = Math.max(0, num(v, 'damage'));
     const extraMultiplier = Math.max(1, num(v, 'extraDamageMultiplier'));
-    const baseDamage = rawDamage * extraMultiplier;
-    const itemMultiplier = 1 + (bool(v, 'rockCake') ? 0.3 : 0) + (bool(v, 'primalMeat') ? 1 : 0) + (bool(v, 'goldenPrimalMeat') ? 2 : 0);
+    const baseDamage = rawDamage * extraMultiplier * extraContractFactor;
+
+    const rockCake = bool(v, 'rockCake');
+    const primalMeat = bool(v, 'primalMeat');
+    const goldenPrimalMeat = bool(v, 'goldenPrimalMeat');
+    const hamburger = bool(v, 'hamburger');
+    const goldenHamburger = bool(v, 'goldenHamburger');
+    const hamburgerWorkshop = Math.max(0, num(v, 'hamburgerWorkshop'));
+    const primalBonus = primalMeat ? 1 + (goldenPrimalMeat ? 1 : 0) : 0;
+    const additiveItems = 1 + (rockCake ? 0.3 : 0) + primalBonus;
+    const burgerMultiplier = hamburger ? (3 + 0.12 * hamburgerWorkshop) * (goldenHamburger ? 2 : 1) : 1;
+    const itemMultiplier = additiveItems * burgerMultiplier;
     const itemDamage = baseDamage * itemMultiplier;
-    const itemLabels = [
-      bool(v, 'rockCake') ? 'Rock Cake' : null,
-      bool(v, 'primalMeat') ? 'Primal Meat' : null,
-      bool(v, 'goldenPrimalMeat') ? 'Golden Primal Meat' : null,
-    ].filter(Boolean) as string[];
+    const itemLabels: string[] = [];
+    if (rockCake) itemLabels.push('Rock Cake');
+    if (primalMeat) itemLabels.push(goldenPrimalMeat ? 'Golden Primal Meat' : 'Primal Meat');
+    if (hamburger) itemLabels.push(goldenHamburger ? 'Golden Hamburger' : 'Hamburger');
 
     const fight = (damage: number) => {
       if (damage <= 0) return { blocked: true, result: null as ReturnType<typeof obeliskFight> | null };
@@ -159,22 +225,20 @@ export const nextObeliskCalc: CalculatorDef = {
     let tone: 'good' | 'bad' | 'muted' = 'good';
     if (completed) {
       verdict = `Already defeated — Obelisk ${nextLevel} has 0 HP remaining`;
-      tone = 'good';
     } else if (selected.blocked) {
       verdict = useItems ? `No — even with ${selectedLabel}, armor blocks all damage` : 'No — armor blocks all damage';
       tone = 'bad';
     } else {
       const r = selected.result!;
       verdict = `Yes — ${formatInt(r.attacks)} fight${r.attacks === 1 ? '' : 's'} (~${formatDuration(r.totalTime)})${useItems ? ` with ${selectedLabel}` : ''}`;
-      tone = 'good';
     }
 
     const damageNeeded = selected.blocked ? `> ${formatBig(effectiveArmor, 3)}` : 'Already above armor';
-    const damageNeededHelp = selected.blocked && baseDamage > 0 && baseDamage < effectiveArmor
-      ? `${formatNum(effectiveArmor / baseDamage, 2)}× your pickaxe damage${useItems ? ' before items' : ''}. Crits do not help until base damage exceeds armor.`
+    const damageNeededHelp = selected.blocked && selectedDamage > 0
+      ? `${formatNum(effectiveArmor / selectedDamage, 2)}× your pickaxe damage with ${selectedLabel.toLowerCase()}. Crits do not help until base damage exceeds armor.`
       : 'Armor is subtracted before critical multipliers.';
-    const armorNeeded = baseDamage > 0 && baseDamage < baseArmor ? `Below ${formatNum(baseDamage / baseArmor, 4)}` : 'None (damage already exceeds base armor)';
-    const armorNeededHelp = baseDamage > 0 && baseDamage < baseArmor
+    const armorNeeded = selectedDamage > 0 && selectedDamage < baseArmor ? `Below ${formatNum(selectedDamage / baseArmor, 4)}` : 'None (damage already exceeds base armor)';
+    const armorNeededHelp = selectedDamage > 0 && selectedDamage < baseArmor
       ? `Current multiplier ${formatNum(armorMult, 3)} (${formatPct(armorMult, 1)} of base armor).`
       : 'Current multiplier is not the limiting factor.';
 
@@ -205,6 +269,39 @@ export const nextObeliskCalc: CalculatorDef = {
     };
     addScenario('No items', baseDamage, noItems);
     addScenario(itemLabels.length ? itemLabels.join(' + ') : 'Selected items', itemDamage, withItems);
+    if (extraContracts > 0) addScenario('No items + extra contracts', rawDamage * extraMultiplier * contractFactorAt(v, contracts + extraContracts) / Math.max(currentContractFactor, 1e-12), fight(rawDamage * extraMultiplier * contractFactorAt(v, contracts + extraContracts) / Math.max(currentContractFactor, 1e-12)));
+
+    const g = pickaxeGroups(v);
+    const artCap = 25 + Math.max(0, num(v, 'artifactCap'));
+    const t4Cap = artCap + Math.max(0, num(v, 't4ArtifactCap'));
+    const maxStore = 10 + Math.max(0, num(v, 'gemUpgradeCap'));
+    const petCap = 10 + Math.max(0, num(v, 'petLevelCap'));
+    const ownedSkills = [
+      bool(v, 'swingHarder') ? 'Swing Harder' : null,
+      bool(v, 'superDamage') ? 'Super Damage' : null,
+      bool(v, 'relicRampage') ? 'Relic Rampage' : null,
+      bool(v, 'ultraCrits') ? 'What My Ultra Crits Can Crit?' : null,
+      bool(v, 'tonsOfDamage') ? 'Tons of Damage' : null,
+      bool(v, 'polyPower') ? 'Polychrome Power' : null,
+      bool(v, 'mincer') ? 'Idle Obelisk Mincer' : null,
+    ].filter(Boolean) as string[];
+
+    const sourceDetails: Record<string, string> = {
+      artifacts: `+10% lv ${num(v, 'art10')}/${artCap} · +25% lv ${num(v, 'art25')}/${artCap} · +60% lv ${num(v, 'art60')}/${artCap} · per statue lv ${num(v, 'artStatue')}/${t4Cap}`,
+      items: itemLabels.length ? itemLabels.join(' + ') + ` (×${formatNum(itemMultiplier, 2)})` : 'None selected',
+      relics: `+3% relics: ${formatInt(num(v, 'relic3'))} · +10% relics: ${formatInt(num(v, 'relic10'))}`,
+      store: `Pickaxe Damage upgrade lv ${num(v, 'store020')}/${maxStore} · founder ${bool(v, 'founder') ? 'yes' : 'no'}`,
+      workshop: `+3% lv ${num(v, 'ws3')} · +0.08× lv ${num(v, 'ws008')} · +0.10× lv ${num(v, 'ws010')}`,
+      skills: `${ownedSkills.length ? ownedSkills.join(', ') : 'None owned'}${Math.round(num(v, 'skillPoints')) > 0 ? ` · ${formatInt(num(v, 'skillPoints'))} unspent SP` : ''}`,
+      challenges: `${formatInt(num(v, 'challenges'))} completed · per challenge lv ${num(v, 'chal1')} · per node lv ${num(v, 'chalNode')} · per obelisk lv ${num(v, 'chalOb')}`,
+      cards: `Total cards ${formatInt(num(v, 'totalCards'))} — see Pickaxe Damage calculator for card bonuses`,
+      pets: `Dwarf lv ${num(v, 'dwarf')}/${petCap} · Whale lv ${num(v, 'whale')}/${petCap} · Dino lv ${num(v, 'dino')}`,
+      construct: `Rhythm ${num(v, 'rhythm') ? 'built' : 'none'} · Craftmanship ${num(v, 'craftmanship') ? 'built' : 'none'} · W4 statues ${num(v, 'w4Statues')}`,
+      stars: `Taurus lv ${num(v, 'taurus')} · Scorpio lv ${num(v, 'scorpio')}`,
+      fishing: `Pickaxe & bomb notice lv ${num(v, 'fish015')}`,
+      upgrades: `Base damage lv ${num(v, 'baseDamage')} · ore upgrades from save`,
+      contracts: `${formatInt(contracts)} completed · per-contract +1% lv ${con1} · +15% lv ${con15} · 1.08× lv ${con008}`,
+    };
 
     const tables: NonNullable<ReturnType<CalculatorDef['compute']>['tables']> = [{
       title: 'Fight scenarios',
@@ -212,6 +309,13 @@ export const nextObeliskCalc: CalculatorDef = {
       rows: scenarioRows,
       highlight: useItems ? 1 : 0,
     }];
+
+    tables.push({
+      title: 'Damage sources (Pickaxe Damage model)',
+      note: 'Current source multipliers from the auto-filled save/EXPORTSTATS. Open the Pickaxe Damage calculator to model individual upgrades.',
+      columns: ['Source', 'Multiplier', 'Details / where to improve'],
+      rows: Object.entries(g).map(([key, value]) => [SOURCE_LABELS[key] ?? key, `×${formatNum(value, 3)}`, sourceDetails[key] ?? '']),
+    });
 
     const chosen = selected.blocked ? null : selected.result;
     if (chosen && !completed) {
@@ -227,30 +331,63 @@ export const nextObeliskCalc: CalculatorDef = {
       notes.push(`Obelisk ${nextLevel} has no HP left in this save. Claim the reward in the Obelisk menu and check the next target.`);
     } else if (selected.blocked) {
       notes.push(`Armor is the blocker: your pickaxe damage (${formatBig(selectedDamage, 3)}) must be strictly higher than effective armor (${formatBig(effectiveArmor, 3)}) before crits can apply.`);
-      if (baseDamage > 0 && baseDamage < effectiveArmor) {
-        notes.push(`You need about ${formatBig(effectiveArmor, 3)} pickaxe damage (${formatNum(effectiveArmor / baseDamage, 2)}× your current damage) to start dealing damage.`);
-      }
+      if (selectedDamage > 0) notes.push(`You need about ${formatBig(effectiveArmor, 3)} pickaxe damage (${formatNum(effectiveArmor / selectedDamage, 2)}× your damage with ${selectedLabel.toLowerCase()}) to start dealing damage.`);
       if (useItems) {
-        if (withItems.blocked) notes.push(`With ${selectedLabel}, damage is ${formatBig(itemDamage, 3)} — still ${formatNum(effectiveArmor / itemDamage, 2)}× short. Rock Cake (+30%) and Primal Meat (+100%) stack additively to ×2.3.`);
-        else notes.push(`${selectedLabel} is enough to break the armor threshold.`);
+        notes.push(`Items: ×${formatNum(itemMultiplier, 2)} total = (1 + Rock Cake/Primal additive ×${formatNum(additiveItems, 2)}) × Hamburger ×${formatNum(burgerMultiplier, 2)}.`);
+        if (withItems.blocked) notes.push(`Even with ${selectedLabel} you are short. Rock Cake (+30%), Primal Meat (+100%, +200% Golden), and Hamburger (3× base, +0.12× per workshop level, doubled by Golden) can be combined for the fight.`);
       } else {
-        notes.push('Rock Cake (+30%) and Primal Meat (+100%) stack additively to ×2.3 pickaxe damage for the fight. Enable them above to check if they are enough.');
+        notes.push('Rock Cake (+30%), Primal Meat (+100%, +200% Golden) and Hamburger (3× base, up to 8.64× from workshop, doubled by Golden) can multiply your damage for the fight. Enable them above to check.');
       }
-      if (baseDamage > 0 && baseDamage < baseArmor) {
-        notes.push(`Or reduce the armor multiplier below ${formatNum(baseDamage / baseArmor, 4)} (currently ${formatNum(armorMult, 3)}). Your armor multiplier makes obelisks keep ${formatPct(armorMult, 1)} of their base armor.`);
+      if (baseDamage > 0 && baseDamage < effectiveArmor && selectedDamage > 0) {
+        // Contract gap estimate at current contract upgrade levels.
+        const neededFactor = (effectiveArmor * 1.0000001) / Math.max(rawDamage * extraMultiplier * itemMultiplier, 1e-300);
+        if (con1 > 0) {
+          const requiredContractFactor = currentContractFactor * neededFactor;
+          const denom = 1 + con008 * 0.08;
+          const neededContracts = Math.ceil((requiredContractFactor / denom - 1 - con15 * 0.15) / (con1 * 0.01) - 1e-9);
+          const more = Math.max(0, neededContracts - contracts);
+          if (more > 0) notes.push(`Contracts: at your current per-contract level (lv ${con1}), about ${formatInt(more)} more completed contracts would close the armor gap. Current contract multiplier: ×${formatNum(currentContractFactor, 3)}.`);
+        } else {
+          notes.push(`Contracts: level up the W1 "Pick damage per contract +1%" upgrade — it is currently level 0, so your ${formatInt(contracts)} completed contracts give no damage yet.`);
+        }
       }
-      const sp = Math.round(num(v, 'skillPoints'));
-      if (sp > 0) notes.push(`You have ${formatInt(sp)} unspent skill points — check Skill Tree nodes that add pickaxe damage or crits.`);
-      notes.push('Damage sources to check: Upgrades pickaxe levels, Store Pickaxe Damage gem upgrade, Prestige artifacts (Tier 1/3 Pickaxe Damage and Tier 3 Obelisk Armor Reduction), Dwarf/Whale pets, cards, statues, contracts, challenges and skills.');
-      notes.push('Armor reduction sources: Tier 3 Obelisk Armor Reduction artifact, regular/Extreme challenges and the Duck pet skin.');
+      if (selectedDamage > 0 && selectedDamage < baseArmor) {
+        notes.push(`Or reduce the armor multiplier below ${formatNum(selectedDamage / baseArmor, 4)} (currently ${formatNum(armorMult, 3)}). Your armor multiplier makes obelisks keep ${formatPct(armorMult, 1)} of their base armor.`);
+      }
     } else if (selected.result) {
       const r = selected.result;
       notes.push(`You can damage Obelisk ${nextLevel}. ${useItems ? `With ${selectedLabel}, ` : ''}you need ${formatInt(r.attacks)} fight${r.attacks === 1 ? '' : 's'} (~${formatDuration(r.totalTime)}), dealing ${formatBig(r.perFight, 3)} per fight.`);
-      if (other && !other.blocked) notes.push(`Without items: ${formatInt(other.result!.attacks)} fights (~${formatDuration(other.result!.totalTime)}).`);
-      else if (other?.blocked) notes.push('Without the selected items, armor blocks all damage.');
+      if (other && !other.blocked) notes.push(`Without items: ${formatInt(other.result!.attacks)} fights (~${formatDuration(other.result!.totalTime)}). You can make it faster with Rock Cake, Primal Meat and Hamburger.`);
+      else if (other?.blocked) notes.push('Without the selected items, armor blocks all damage. Keep using Rock Cake, Primal Meat and Hamburger for the fight.');
       notes.push('To finish faster: raise pickaxe damage/crit stats, attack speed, game speed, obelisk timer length, or lower obelisk cooldown. Damage persists between attempts.');
       notes.push(`Each fight lasts ${formatDuration(r.fightLength)} and the full cooldown is ${formatDuration(r.cooldown)}.`);
     }
+
+    // Concrete sources with room to improve, based on the auto-filled save.
+    const roomNotes: string[] = [];
+    if (num(v, 'art10') < artCap || num(v, 'art25') < artCap || num(v, 'art60') < artCap || num(v, 'artStatue') < t4Cap) {
+      roomNotes.push(`Artifacts: T1 +10% lv ${num(v, 'art10')}/${artCap}, T2 +25% lv ${num(v, 'art25')}/${artCap}, T3 +60% lv ${num(v, 'art60')}/${artCap}, T4 per statue lv ${num(v, 'artStatue')}/${t4Cap} — some are below cap; upgrade with Prestige Points.`);
+    }
+    if (num(v, 'store020') < maxStore) {
+      roomNotes.push(`Store: Pickaxe Damage gem upgrade is lv ${num(v, 'store020')}/${maxStore} (×${formatNum(1 + 0.2 * num(v, 'store020'), 2)} now) — buy more levels for +20% each.`);
+    }
+    if (num(v, 'dwarf') < petCap || num(v, 'whale') < petCap) {
+      roomNotes.push(`Pets: Dwarf lv ${num(v, 'dwarf')}/${petCap} (+20% per level), Whale lv ${num(v, 'whale')}/${petCap} (+10% per level). Level them up if you can.`);
+    }
+    if (num(v, 'chal1') < 3 || num(v, 'chalNode') < 3 || num(v, 'chalOb') < 3) {
+      roomNotes.push(`Challenges: damage upgrades per challenge lv ${num(v, 'chal1')}/3, per skill node lv ${num(v, 'chalNode')}/3, per obelisk lv ${num(v, 'chalOb')}/3 — finish the challenge upgrade levels you are missing.`);
+    }
+    if (Math.round(num(v, 'skillPoints')) > 0) {
+      roomNotes.push(`Skill Tree: you have ${formatInt(num(v, 'skillPoints'))} unspent skill points. Damage nodes include Swing Harder (+20%), Super Damage (+40%), What My Ultra Crits Can Crit? and Tons of Damage.`);
+    }
+    if (ownedSkills.length === 0 && Math.round(num(v, 'skillPoints')) === 0) {
+      roomNotes.push('Skill Tree: no pickaxe damage nodes detected — check Swing Harder, Super Damage, What My Ultra Crits Can Crit? and Tons of Damage.');
+    }
+    if (num(v, 'relicRampage') === 0) {
+      // no need to spam a missing optional skill; covered by skills row
+    }
+    if (roomNotes.length) notes.push(...roomNotes);
+    notes.push('Full source multipliers are in the Damage sources table. For individual upgrade costs (artifacts, store, contracts, upgrades, badges), open the Pickaxe Damage calculator.');
     if (unlockText) notes.push(unlockText);
 
     return { outputs, tables, notes };

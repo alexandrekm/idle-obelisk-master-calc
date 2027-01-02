@@ -39,19 +39,31 @@ describe('next obelisk advisor', () => {
       rockCake: true,
       primalMeat: false,
       goldenPrimalMeat: false,
+      hamburger: true,
+      goldenHamburger: false,
+      hamburgerWorkshop: 0,
+      contracts: 714,
+      con1: 0,
+      con15: 0,
+      con008: 0,
+      extraContracts: 0,
       extraDamageMultiplier: 1,
       skillPoints: 29,
     });
     const verdict = r.outputs[0];
-    expect(verdict.value).toMatch(/^No — even with Rock Cake/);
+    expect(verdict.value).toMatch(/^No — even with Rock Cake \+ Hamburger/);
     expect(verdict.tone).toBe('bad');
     expect(r.outputs[1].value).toBe('Obelisk 37');
     expect(r.outputs[1].help).toContain('Fishing');
     expect(r.tables?.[0].rows[0][2]).toBe('No — armor blocks all damage');
     expect(r.tables?.[0].rows[1][2]).toBe('No — armor blocks all damage');
-    expect(r.notes?.join(' ')).toContain('6.05×');
-    expect(r.notes?.join(' ')).toContain('0.0463');
+    expect(r.notes?.join(' ')).toContain('1.55×');
+    expect(r.notes?.join(' ')).toContain('0.18');
     expect(r.notes?.join(' ')).toContain('29 unspent skill points');
+    expect(r.notes?.join(' ')).toContain('Hamburger');
+    expect(r.notes?.join(' ')).toContain('contracts');
+    expect(r.tables?.[1].title).toContain('Damage sources');
+    expect(r.tables?.[1].rows.some((row) => row[0] === 'Items' && String(row[1]).includes('3.9'))).toBe(true);
   });
 
   it('says yes and gives fights/time when damage is above armor', () => {
@@ -82,6 +94,7 @@ describe('next obelisk advisor', () => {
     expect(r.outputs[0].value).toMatch(/^Yes — 10 fights/);
     expect(r.outputs[0].tone).toBe('good');
     expect(r.tables?.[0].rows[0][3]).toBe('10');
-    expect(r.tables?.[1].title).toContain('Crit tiers');
+    const crit = r.tables?.find((t) => t.title.includes('Crit tiers'));
+    expect(crit).toBeTruthy();
   });
 });

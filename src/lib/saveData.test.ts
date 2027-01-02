@@ -318,6 +318,7 @@ describe('save-derived stats', () => {
       cooldownMulti: 0.58,
       rockCake: true,
       primalMeat: false,
+      hamburger: true,
       skillPoints: 29,
     });
   });

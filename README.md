@@ -87,6 +87,8 @@ server or as desktop programs (Relic Solver, Event Simulator) stay as links.
   upgrade, statues, stars, idol levels, infernal bonuses) are manual inputs.
 - **Can I Beat the Next Obelisk?:** uses the wiki's base HP/armor formulas for the
   next level, the save's current obelisk damage progress, and EXPORTSTATS'
-  `obelisk_armor_reduction` as a multiplier (0.28 = 28% of base armor). The "what to
-  do" advice is rule-based on whether armor blocks damage and how far away it is;
-  it does not simulate every upgrade path.
+  `obelisk_armor_reduction` as a multiplier (0.28 = 28% of base armor). It includes
+  Rock Cake, Primal Meat/Golden Primal Meat, Hamburger/Golden Hamburger and
+  workshop levels, contract tiers and a what-if for extra contracts, plus a
+  Pickaxe Damage source breakdown and save-based "room to improve" notes. The
+  advice is still rule-based; it does not simulate every upgrade path.
